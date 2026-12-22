@@ -78,12 +78,12 @@
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h3 class="font-extrabold text-slate-900">قائمة أصناف التموين الطبي</h3>
             <div class="flex items-center gap-2 flex-wrap">
-                <a href="{{ route('medical-supply.items.print', ['auto' => 1]) }}" target="_blank" class="btn btn-primary text-sm">
+                <button type="button" onclick="window.open('/medical-supply/items/print?auto=1', '_blank')" class="btn btn-primary text-sm">
                     <i class="fas fa-file-pdf"></i> تصدير PDF
-                </a>
-                <a href="{{ route('medical-supply.items.print') }}" target="_blank" class="btn btn-ghost text-sm" style="border:1px solid #cbd5e1;">
+                </button>
+                <button type="button" onclick="window.open('/medical-supply/items/print', '_blank')" class="btn btn-ghost text-sm" style="border:1px solid #cbd5e1;">
                     <i class="fas fa-print"></i> طباعة
-                </a>
+                </button>
                 <label class="text-sm font-semibold text-slate-600 mr-2">ترتيب:</label>
                 <select id="msSort" class="input" style="width:auto; min-width:140px;">
                     <option value="az">أ - ي (A-Z)</option>
