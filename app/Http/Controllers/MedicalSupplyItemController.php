@@ -13,6 +13,27 @@ class MedicalSupplyItemController extends Controller
         return view('medical-supply.items.index', compact('items'));
     }
 
+    public function print(Request $request)
+    {
+        $items = MedicalSupplyItem::query()
+            ->orderByRaw("CASE WHEN stock_type IS NULL OR stock_type = '' THEN 1 ELSE 0 END")
+            ->orderBy('stock_type')
+            ->orderByRaw("CASE WHEN department IS NULL OR department = '' THEN 1 ELSE 0 END")
+            ->orderBy('department')
+            ->orderBy('id')
+            ->get();
+
+        $groups = $items->groupBy(function ($item) {
+            $stock = trim((string) $item->stock_type) ?: 'بدون نوع مخزون';
+            $dept = trim((string) $item->department);
+            return $stock . '||' . $dept;
+        });
+
+        $autoPrint = $request->boolean('auto');
+
+        return view('medical-supply.items.print', compact('items', 'groups', 'autoPrint'));
+    }
+
     public function store(Request $request)
     {
         $validated = $this->validateItem($request);

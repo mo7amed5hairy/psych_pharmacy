@@ -34,6 +34,11 @@ class User extends Authenticatable
 
     public function hasPermission(string $module): bool
     {
+        // Admin (1001) always has full access to all pages/modules.
+        if ($this->employee_code === '1001') {
+            return true;
+        }
+
         // Esraa (7777) and Reem (1010) start with every permission enabled, but
         // an explicit "off" row saved from the permissions screen must win so
         // an admin can switch any module off for them like any other user.

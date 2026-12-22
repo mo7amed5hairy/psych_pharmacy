@@ -73,8 +73,14 @@
     <div class="card p-5">
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h3 class="font-extrabold text-slate-900">قائمة أصناف التموين الطبي</h3>
-            <div class="flex items-center gap-2">
-                <label class="text-sm font-semibold text-slate-600">ترتيب:</label>
+            <div class="flex items-center gap-2 flex-wrap">
+                <a href="{{ route('medical-supply.items.print', ['auto' => 1]) }}" target="_blank" class="btn btn-primary text-sm">
+                    <i class="fas fa-file-pdf"></i> تصدير PDF
+                </a>
+                <a href="{{ route('medical-supply.items.print') }}" target="_blank" class="btn btn-ghost text-sm" style="border:1px solid #cbd5e1;">
+                    <i class="fas fa-print"></i> طباعة
+                </a>
+                <label class="text-sm font-semibold text-slate-600 mr-2">ترتيب:</label>
                 <select id="msSort" class="input" style="width:auto; min-width:140px;">
                     <option value="az">أ - ي (A-Z)</option>
                     <option value="za">ي - أ (Z-A)</option>
@@ -85,7 +91,6 @@
             <table class="data data-table" id="msItemsTable">
                 <thead>
                     <tr>
-                        <th>#</th>
                         <th>الصنف</th>
                         <th>الوحدة</th>
                         <th>البيان</th>
@@ -100,7 +105,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($items as $index => $item)
+                    @foreach($items as $item)
                         <tr data-id="{{ $item->id }}"
                             data-item-name="{{ e($item->item_name) }}"
                             data-unit="{{ e($item->unit) }}"
@@ -110,7 +115,6 @@
                             data-stock-type="{{ e($item->stock_type) }}"
                             data-bonus="{{ e($item->bonus) }}"
                             data-department="{{ e($item->department) }}">
-                            <td>{{ $index + 1 }}</td>
                             <td class="font-semibold whitespace-pre-wrap">{{ $item->item_name }}</td>
                             <td>{{ $item->unit ?: '-' }}</td>
                             <td>
@@ -210,11 +214,11 @@
         var tableEl = document.getElementById('msItemsTable');
         if ($.fn.DataTable.isDataTable(tableEl)) return;
         var dt = $(tableEl).DataTable({
-            responsive: true,
+            responsive: false,
             pageLength: 25,
-            order: [[1, 'asc']],
+            order: [[0, 'asc']],
             columnDefs: [
-                { orderable: false, targets: [11] }
+                { orderable: false, targets: [10] }
             ],
             language: {
                 search: "بحث:",
@@ -227,7 +231,7 @@
 
         var sort = document.getElementById('msSort');
         sort.addEventListener('change', function () {
-            dt.order([1, this.value === 'za' ? 'desc' : 'asc']).draw();
+            dt.order([0, this.value === 'za' ? 'desc' : 'asc']).draw();
         });
     });
 </script>

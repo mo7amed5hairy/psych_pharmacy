@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
@@ -38,6 +38,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['medical-supply'])->prefix('medical-supply')->name('medical-supply.')->group(function () {
         Route::get('/', fn () => redirect()->route('medical-supply.items.index'));
         Route::get('/items', [MedicalSupplyItemController::class, 'index'])->name('items.index')->middleware('permission:medical_supply_medicines');
+        Route::get('/items/print', [MedicalSupplyItemController::class, 'print'])->name('items.print')->middleware('permission:medical_supply_medicines');
         Route::post('/items', [MedicalSupplyItemController::class, 'store'])->name('items.store')->middleware('permission:medical_supply_medicines');
         Route::put('/items/{medicalSupplyItem}', [MedicalSupplyItemController::class, 'update'])->name('items.update')->middleware('permission:medical_supply_medicines');
         Route::delete('/items/{medicalSupplyItem}', [MedicalSupplyItemController::class, 'destroy'])->name('items.destroy')->middleware('permission:medical_supply_medicines');
@@ -127,3 +128,4 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/notifications/{id}/mark-read', [App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.markRead');
     });
 });
+
