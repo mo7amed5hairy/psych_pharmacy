@@ -78,10 +78,10 @@
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h3 class="font-extrabold text-slate-900">قائمة أصناف التموين الطبي</h3>
             <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" onclick="window.open('/medical-supply/items/print?auto=1', '_blank')" class="btn btn-primary text-sm">
+                <button type="button" onclick="printMedicalSupply(true)" class="btn btn-primary text-sm">
                     <i class="fas fa-file-pdf"></i> تصدير PDF
                 </button>
-                <button type="button" onclick="window.open('/medical-supply/items/print', '_blank')" class="btn btn-ghost text-sm" style="border:1px solid #cbd5e1;">
+                <button type="button" onclick="printMedicalSupply(false)" class="btn btn-ghost text-sm" style="border:1px solid #cbd5e1;">
                     <i class="fas fa-print"></i> طباعة
                 </button>
                 <label class="text-sm font-semibold text-slate-600 mr-2">ترتيب:</label>
@@ -116,9 +116,11 @@
                             data-statement="{{ e($item->statement) }}"
                             data-vat="{{ $item->vat_percent }}"
                             data-unit-price="{{ $item->unit_price }}"
+                            data-final-price="{{ $item->final_price }}"
                             data-stock-type="{{ e($item->stock_type) }}"
                             data-bonus="{{ e($item->bonus) }}"
-                            data-department="{{ e($item->department) }}">
+                            data-department="{{ e($item->department) }}"
+                            data-supply-month="{{ e($item->display_supply_month) }}">
                             <td class="font-semibold whitespace-pre-wrap">{{ $item->item_name }}</td>
                             <td>{{ $item->unit ?: '-' }}</td>
                             <td>
@@ -223,12 +225,110 @@
         document.querySelector('#msItemForm button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> حفظ الصنف';
     }
 
+    function escHtml(v) {
+        return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function fmtNum(v, decimals) {
+        const n = parseFloat(v);
+        if (isNaN(n)) return '';
+        return n.toFixed(decimals).replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+    }
+    function printMedicalSupply(autoPrint) {
+        let rowNodes;
+        if (window.msItemsDt) {
+            rowNodes = window.msItemsDt.rows({ search: 'applied', order: 'applied' }).nodes().toArray();
+        } else {
+            rowNodes = Array.from(document.querySelectorAll('#msItemsTable tbody tr'));
+        }
+        const items = rowNodes.map(r => ({
+            item_name: r.dataset.itemName || '',
+            unit: r.dataset.unit || '',
+            statement: r.dataset.statement || '',
+            vat_percent: r.dataset.vat || '',
+            unit_price: r.dataset.unitPrice || '',
+            final_price: r.dataset.finalPrice || '',
+            stock_type: r.dataset.stockType || '???? ??? ?????',
+            department: r.dataset.department || '',
+            supply_month: r.dataset.supplyMonth || '',
+        }));
+
+        // group by stock type preserving order of appearance, then by department
+        const stockOrder = [];
+        const stockMap = {};
+        items.forEach(it => {
+            const st = it.stock_type || '???? ??? ?????';
+            const dept = it.department || '';
+            if (!stockMap[st]) { stockMap[st] = { month: it.supply_month || '', depts: [], deptMap: {} }; stockOrder.push(st); }
+            if (!stockMap[st].deptMap[dept]) {
+                const g = { department: dept, items: [] };
+                stockMap[st].deptMap[dept] = g;
+                stockMap[st].depts.push(g);
+            }
+            stockMap[st].deptMap[dept].items.push(it);
+            if (!stockMap[st].month && it.supply_month) stockMap[st].month = it.supply_month;
+        });
+
+        let html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>????? ????? ??????? ?????</title>
+        <style>
+            body{font-family:Tahoma,Arial,sans-serif;direction:rtl;margin:16px;color:#111;font-size:12px}
+            h1,h2,h3{margin:0}.group{margin-bottom:18px;page-break-inside:avoid}
+            .group-head{display:flex;justify-content:space-between;align-items:flex-end;margin:10px 0 6px}
+            .stock-type{font-size:22px;font-weight:700}.month{font-size:14px;color:#444}
+            .dept{font-size:16px;font-weight:700;margin:6px 0;text-align:right}
+            table{width:100%;border-collapse:collapse;table-layout:fixed}
+            th,td{border:1px solid #444;padding:4px 6px;vertical-align:middle}
+            th{background:#f3f4f6;font-weight:700;text-align:center} td{text-align:center;word-wrap:break-word}
+            td.name{text-align:right}.col-m{width:42px}.col-unit{width:85px}.col-statement{width:85px}.col-vat{width:85px}.col-unit-price{width:100px}.col-final{width:100px}
+            .toolbar{margin-bottom:12px;display:flex;gap:8px}.btn{padding:8px 14px;border:1px solid #888;background:#f8fafc;cursor:pointer;border-radius:6px;font-size:13px}
+            @media print{.toolbar{display:none!important}body{margin:6mm}@page{size:A4 landscape;margin:8mm}}
+        </style></head><body>
+        <div class="toolbar"><button class="btn" onclick="window.print()">????? / ??? PDF</button><button class="btn" onclick="window.close()">?????</button></div>`;
+
+        stockOrder.forEach(st => {
+            const stg = stockMap[st];
+            html += `<div class="group"><div class="group-head"><div class="stock-type">${escHtml(st)}</div><div class="month">${escHtml(stg.month||'')}</div></div>`;
+            stg.depts.forEach(g => {
+                if (g.department) html += `<div class="dept">${escHtml(g.department)}</div>`;
+                html += `<table><thead><tr>
+                    <th class="col-final">??? ?????<br>?.?</th>
+                    <th class="col-unit-price">??? ??????</th>
+                    <th class="col-vat">????<br>?????</th>
+                    <th class="col-statement">??????</th>
+                    <th class="col-unit">??????</th>
+                    <th>?????</th>
+                    <th class="col-m">?</th>
+                </tr></thead><tbody>`;
+                g.items.forEach((it, idx) => {
+                    const vat = (parseFloat(it.vat_percent) > 0) ? '???' : '';
+                    html += `<tr>
+                        <td>${escHtml(fmtNum(it.final_price,2))}</td>
+                        <td>${escHtml(fmtNum(it.unit_price,4))}</td>
+                        <td>${vat}</td>
+                        <td>${escHtml(it.statement)}</td>
+                        <td>${escHtml(it.unit)}</td>
+                        <td class="name">${escHtml(it.item_name)}</td>
+                        <td>${idx+1}</td>
+                    </tr>`;
+                });
+                html += `</tbody></table>`;
+            });
+            html += `</div>`;
+        });
+
+        html += `<script>${autoPrint ? "window.addEventListener('load',function(){window.print();});" : ""}<\/script></body></html>`;
+        const w = window.open('', '_blank');
+        if (!w) { alert('???? ?????? ???? ??????? ???????? ???????.'); return; }
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         calcMsFinal();
         if (!window.$ || !$.fn.DataTable) return;
         var tableEl = document.getElementById('msItemsTable');
         if ($.fn.DataTable.isDataTable(tableEl)) return;
-        var dt = $(tableEl).DataTable({
+        window.msItemsDt = $(tableEl).DataTable({
             responsive: false,
             pageLength: 25,
             order: [[0, 'asc']],
@@ -246,7 +346,7 @@
 
         var sort = document.getElementById('msSort');
         sort.addEventListener('change', function () {
-            dt.order([0, this.value === 'za' ? 'desc' : 'asc']).draw();
+            window.msItemsDt.order([0, this.value === 'za' ? 'desc' : 'asc']).draw();
         });
     });
 </script>
