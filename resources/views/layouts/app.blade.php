@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ar" dir="rtl">
 
 <head>
@@ -545,7 +545,19 @@
                     </div>
                 </div>
                 <nav>
-                    <nav>
+
+                        @if(auth()->user()->isMedicalSupplyUser())
+                            <a href="{{ route('medical-supply.items.index') }}" class="{{ request()->routeIs('medical-supply.items.*') ? 'active' : '' }}" onclick="showLoader()">
+                                <i class="fas fa-pills text-teal-600"></i><span>إضافة الأدوية</span>
+                            </a>
+
+                            <a href="{{ route('medical-supply.logout') }}"
+                                onclick="event.preventDefault(); showLoader(); document.getElementById('logout-form').submit();">
+                                <i class="fas fa-sign-out-alt"></i><span>تسجيل الخروج</span>
+                            </a>
+                        @else
+
+                    
                         @if(auth()->user()->hasPermission('dashboard'))
                             <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"
                                 onclick="showLoader()">
@@ -670,8 +682,12 @@
                             onclick="event.preventDefault(); showLoader(); document.getElementById('logout-form').submit();">
                             <i class="fas fa-sign-out-alt"></i><span>تسجيل الخروج</span>
                         </a>
+                    
+                    
+                        @endif
+
                     </nav>
-                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
+                    <form id="logout-form" action="{{ auth()->user()->isMedicalSupplyUser() ? route('medical-supply.logout') : route('logout') }}" method="POST" class="hidden">
                         @csrf
                     </form>
             </aside>

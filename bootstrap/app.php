@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'permission' => \App\Http\Middleware\CheckPermission::class,
             'draft-admin' => \App\Http\Middleware\DraftAdminMiddleware::class,
+            'medical-supply' => \App\Http\Middleware\EnsureMedicalSupplyUser::class,
+            'block-medical-supply' => \App\Http\Middleware\BlockMedicalSupplyUsers::class,
         ]);
 
         // Marks a draft as finalized right after its real controller saved the data.

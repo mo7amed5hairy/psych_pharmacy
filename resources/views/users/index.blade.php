@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'إدارة المستخدمين — صيدلية')
+@section('title', 'إدارة المستخدمين - النظام')
 @section('page-title', 'إدارة المستخدمين')
 @section('page-subtitle', 'إضافة وتعديل بيانات الصيادلة')
 
@@ -23,8 +23,11 @@
                         <th>#</th>
                         <th>الاسم</th>
                         <th>كود الموظف</th>
-                        <th>تاريخ الإنشاء</th>
-                        <th>إجراءات</th>
+                        @if(auth()->user()->employee_code === '1001')
+                            <th>نوع المستخدم</th>
+                        @endif
+                        <th>تاريخ الإضافة</th>
+                        <th>الإجراءات</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -33,6 +36,15 @@
                             <td>{{ $index + 1 }}</td>
                             <td class="font-bold">{{ $user->name }}</td>
                             <td><span class="pill pill-blue">{{ $user->employee_code }}</span></td>
+                            @if(auth()->user()->employee_code === '1001')
+                                <td>
+                                    @if($user->isMedicalSupplyUser())
+                                        <span class="pill pill-green">مستخدم إدارة تموين طبي</span>
+                                    @else
+                                        <span class="pill pill-amber">مستخدم صيدلية</span>
+                                    @endif
+                                </td>
+                            @endif
                             <td>{{ $user->created_at->format('Y-m-d') }}</td>
                             <td>
                                 <div class="flex gap-2">

@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+
+class MedicalSupplyAuthController extends Controller
+{
+    public function showLogin()
+    {
+        if (Auth::check()) {
+            if (Auth::user()->isMedicalSupplyUser()) {
+                return redirect()->route('medical-supply.items.index');
+            }
+            return redirect()->route('dashboard');
+        }
+
+        return view('medical-supply.auth.login');
+    }
+
+    public function login(Request $request)
+    {
+        $request->validate([
+            'employee_code' => 'required|string',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('employee_code', $request->employee_code)->first();
+
+        if (!$user) {
+            return back()->withErrors(['employee_code' => 'رقم الموظف غير مسجل بالنظام'])->withInput();
+        }
+
+        if (!$user->isMedicalSupplyUser()) {
+            return back()->withErrors(['employee_code' => 'هذا الحساب غير مخصص لإدارة التموين الطبي. استخدم صفحة الدخول العادية.'])->withInput();
+        }
+
+        if (!Hash::check($request->password, $user->password_hash)) {
+            return back()->withErrors(['password' => 'كلمة المرور غير صحيحة'])->withInput();
+        }
+
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
+
+        return redirect()->route('medical-supply.items.index');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect()->route('medical-supply.login');
+    }
+}

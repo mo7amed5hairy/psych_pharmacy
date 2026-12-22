@@ -14,12 +14,22 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'employee_code',
+        'is_medical_supply',
         'password_hash',
+    ];
+
+    protected $casts = [
+        'is_medical_supply' => 'boolean',
     ];
 
     public function permissions(): HasMany
     {
         return $this->hasMany(UserPermission::class);
+    }
+
+    public function isMedicalSupplyUser(): bool
+    {
+        return (bool) $this->is_medical_supply;
     }
 
     public function hasPermission(string $module): bool
@@ -39,32 +49,5 @@ class User extends Authenticatable
             ->where('module', $module)
             ->where('is_granted', true)
             ->exists();
-    }
-
-    protected $hidden = [
-        'password_hash',
-        'remember_token',
-    ];
-
-    protected function casts(): array
-    {
-        return [
-            'password_hash' => 'hashed',
-        ];
-    }
-
-    public function stock(): HasMany
-    {
-        return $this->hasMany(Stock::class);
-    }
-
-    public function invoices(): HasMany
-    {
-        return $this->hasMany(Invoice::class);
-    }
-
-    public function getAuthPassword(): string
-    {
-        return $this->password_hash;
     }
 }

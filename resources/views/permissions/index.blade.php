@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'صلاحيات المستخدمين — صيدلية')
-@section('page-title', 'إدارة صلاحيات المستخدمين')
-@section('page-subtitle', 'تحديد الصفحات المتاحة لكل صيدلي')
+@section('title', 'صلاحيات المستخدمين - النظام')
+@section('page-title', 'تعديل صلاحيات المستخدمين')
+@section('page-subtitle', 'تحكم في ظهور الصفحات لكل موظف')
 
 @section('content')
-    <div class="card p-6">
+    <div class="card p-6 mb-6">
         <form action="{{ route('permissions.update') }}" method="POST">
             @csrf
             <div class="table-wrap overflow-x-auto">
@@ -14,7 +14,7 @@
                 <table id="permissionsTable" class="data cell-border">
                     <thead>
                         <tr>
-                            <th class="bg-slate-50">المستخدم</th>
+                            <th class="bg-slate-50">الموظفين</th>
                             @foreach ($modules as $slug => $name)
                                 <th class="text-center text-xs bg-slate-50">{{ $name }}</th>
                             @endforeach
@@ -46,9 +46,53 @@
                 </table>
             </div>
 
+            @if($isOwner)
+                <div class="mt-8 pt-6 border-t border-slate-200">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-2">صلاحيات مستخدمي إدارة التموين الطبي</h3>
+                    <p class="text-sm text-slate-500 mb-4">هذه الصلاحيات خاصة بمستخدمي التموين الطبي فقط وتظهر لك كأدمن 1001 فقط.</p>
+                    <div class="table-wrap overflow-x-auto">
+                        <table id="medicalPermissionsTable" class="data cell-border">
+                            <thead>
+                                <tr>
+                                    <th class="bg-slate-50">مستخدم التموين الطبي</th>
+                                    @foreach ($medicalModules as $slug => $name)
+                                        <th class="text-center text-xs bg-slate-50">{{ $name }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($medicalSupplyUsers as $user)
+                                    <tr class="bg-teal-50/40">
+                                        <td class="font-bold whitespace-nowrap">
+                                            {{ $user->name }}
+                                            <br>
+                                            <small class="text-slate-400">#{{ $user->employee_code }}</small>
+                                        </td>
+                                        @foreach ($medicalModules as $slug => $name)
+                                            <td class="text-center">
+                                                @php $hasPerm = $user->hasPermission($slug); @endphp
+                                                <label class="switch">
+                                                    <input type="checkbox" name="medical_perms[{{ $user->id }}][{{ $slug }}]"
+                                                        value="1" {{ $hasPerm ? 'checked' : '' }}>
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="{{ count($medicalModules) + 1 }}" class="text-center text-slate-500 py-6">لا يوجد مستخدمو تموين طبي بعد.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
             <div class="mt-6 flex justify-end">
                 <button type="submit" class="btn btn-primary px-8">
-                    <i class="fas fa-save"></i> حفظ كافة الصلاحيات
+                    <i class="fas fa-save"></i> حفظ جميع الصلاحيات
                 </button>
             </div>
         </form>
@@ -128,7 +172,7 @@
 
 @push('scripts')
 <script>
-    // Keep all permission columns (including "الجرد") visible as real columns.
+    // Keep all permission columns (including "?????") visible as real columns.
     // The global DataTables defaults enable responsive mode, which collapses
     // the last columns behind an expand arrow; override it for this table only.
     document.addEventListener('DOMContentLoaded', function () {
@@ -136,18 +180,18 @@
             return;
         }
 
-        var table = document.getElementById('permissionsTable');
-
-        if (!table || window.$.fn.DataTable.isDataTable(table)) {
-            return;
-        }
-
-        window.$(table).DataTable({
-            responsive: false,
-            paging: false,
-            searching: false,
-            info: false,
-            ordering: false
+        ['permissionsTable','medicalPermissionsTable'].forEach(function(id){
+            var table = document.getElementById(id);
+            if (!table || window.$.fn.DataTable.isDataTable(table)) {
+                return;
+            }
+            window.$(table).DataTable({
+                responsive: false,
+                paging: false,
+                searching: false,
+                info: false,
+                ordering: false
+            });
         });
     });
 </script>

@@ -25,48 +25,76 @@ class PermissionController extends Controller
             'users' => 'إدارة المستخدمين',
             'medicines' => 'قاموس الأدوية',
             'units' => 'أنواع الوحدات',
-            'stock' => 'أرصدة الأدوية(المخزن)',
-            'stock_transfer' => 'تحويل الأرصدة',
-            'dispensed_medicines' => 'الأدوية المنصرفة',
-            'invoice_create' => 'إضافة فواتير صرف',
+            'stock' => 'رصيد المخزن(المخزن)',
+            'stock_transfer' => 'نقل المخزون',
+            'dispensed_medicines' => 'الأدوية المصروفة',
+            'invoice_create' => 'إضافة فاتورة جديد',
             'invoice_list' => 'قائمة الفواتير',
-            'report_monthly' => 'كشف المنصرف',
+            'report_monthly' => 'تقرير الأرصدة',
             'report_inventory' => 'الجرد',
+        ];
+    }
+
+    /** @return array<string, string> medical supply module slug => Arabic label */
+    public static function medicalSupplyModules(): array
+    {
+        return [
+            'medical_supply_medicines' => 'أدوية التموين الطبي',
         ];
     }
 
     public function index()
     {
         if (!in_array(auth()->user()->employee_code, self::ADMIN_CODES)) {
-            return redirect()->route('unauthorized');
+            return redirect()->route('dashboard')->with('error', 'غير مصرح لك بدخول هذه الصفحة');
         }
 
-        // Failsafe: Create table if missing
-        if (!Schema::hasTable('user_permissions')) {
-            $this->initTable();
-        }
-
-        $users = User::with('permissions')->get();
         $modules = self::modules();
+        $medicalModules = self::medicalSupplyModules();
+        $isOwner = auth()->user()->employee_code === '1001';
 
-        return view('permissions.index', compact('users', 'modules'));
+        $users = User::where('employee_code', '!=', '1001')
+            ->where(function ($q) {
+                $q->where('is_medical_supply', false)->orWhereNull('is_medical_supply');
+            })
+            ->orderBy('name')
+            ->get();
+
+        $medicalSupplyUsers = $isOwner
+            ? User::where('is_medical_supply', true)->orderBy('name')->get()
+            : collect();
+
+        return view('permissions.index', compact('users', 'modules', 'medicalModules', 'medicalSupplyUsers', 'isOwner'));
     }
 
     public function update(Request $request)
     {
         if (!in_array(auth()->user()->employee_code, self::ADMIN_CODES)) {
-            return abort(403);
+            abort(403);
         }
 
+        $data = $request->input('perms', []);
         $modules = array_keys(self::modules());
-        $data = $request->input('perms', []); // user_id => [module1, module2]
+        $medicalModules = array_keys(self::medicalSupplyModules());
+        $isOwner = auth()->user()->employee_code === '1001';
 
-        // Clear all permissions and rebuild from the submitted switches.
-        UserPermission::truncate();
+        // Prevent accidental cross-writes.
+        UserPermission::whereIn('module', $modules)
+            ->whereHas('user', function ($q) {
+                $q->where(function ($q2) {
+                    $q2->where('is_medical_supply', false)->orWhereNull('is_medical_supply');
+                });
+            })
+            ->delete();
 
-        foreach ($data as $userId => $selected) {
-            foreach ($selected as $module => $on) {
-                if (!in_array($module, $modules, true)) {
+        foreach ($data as $userId => $userModules) {
+            $user = User::find($userId);
+            if (!$user || $user->isMedicalSupplyUser()) {
+                continue;
+            }
+
+            foreach ($userModules as $module => $value) {
+                if (!in_array($module, $modules, true) || !$value) {
                     continue;
                 }
 
@@ -78,7 +106,7 @@ class PermissionController extends Controller
             }
         }
 
-        // 7777 and 1010 are granted every module by default. To let an admin
+        // 7777 and 1010 are granted every normal module by default. To let an admin
         // switch a module off for them, store an explicit "off" row instead of
         // simply omitting it.
         foreach (User::whereIn('employee_code', self::DEFAULT_ALL_CODES)->get() as $user) {
@@ -90,6 +118,28 @@ class PermissionController extends Controller
                         'user_id' => $user->id,
                         'module' => $module,
                         'is_granted' => false,
+                    ]);
+                }
+            }
+        }
+
+        // Medical supply permissions: only owner 1001, only medical-supply users.
+        if ($isOwner) {
+            UserPermission::whereIn('module', $medicalModules)->delete();
+            $medicalData = $request->input('medical_perms', []);
+            foreach ($medicalData as $userId => $userModules) {
+                $user = User::find($userId);
+                if (!$user || !$user->isMedicalSupplyUser()) {
+                    continue;
+                }
+                foreach ($userModules as $module => $value) {
+                    if (!in_array($module, $medicalModules, true) || !$value) {
+                        continue;
+                    }
+                    UserPermission::create([
+                        'user_id' => $userId,
+                        'module' => $module,
+                        'is_granted' => true,
                     ]);
                 }
             }

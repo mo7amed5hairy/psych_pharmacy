@@ -11,6 +11,13 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
+        if (Auth::check()) {
+            if (Auth::user()->isMedicalSupplyUser()) {
+                return redirect()->route('medical-supply.items.index');
+            }
+            return redirect()->route('dashboard');
+        }
+
         return view('auth.login');
     }
 
@@ -24,7 +31,11 @@ class AuthController extends Controller
         $user = User::where('employee_code', $request->employee_code)->first();
 
         if (!$user) {
-            return back()->withErrors(['employee_code' => 'كود الموظف غير مسجل بالنظام'])->withInput();
+            return back()->withErrors(['employee_code' => 'رقم الموظف غير مسجل بالنظام'])->withInput();
+        }
+
+        if ($user->isMedicalSupplyUser()) {
+            return back()->withErrors(['employee_code' => 'هذا الحساب مخصص لإدارة التموين الطبي. استخدم صفحة الدخول الخاصة بالتموين الطبي.'])->withInput();
         }
 
         if (!Hash::check($request->password, $user->password_hash)) {
@@ -32,13 +43,18 @@ class AuthController extends Controller
         }
 
         Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
 
         return redirect()->route('dashboard');
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
+        $isMedicalSupply = Auth::check() && Auth::user()->isMedicalSupplyUser();
         Auth::logout();
-        return redirect()->route('login');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route($isMedicalSupply ? 'medical-supply.login' : 'login');
     }
 }
