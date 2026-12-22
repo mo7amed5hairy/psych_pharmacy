@@ -10,7 +10,8 @@ class MedicalSupplyItemController extends Controller
     public function index()
     {
         $items = MedicalSupplyItem::orderBy('item_name')->get();
-        return view('medical-supply.items.index', compact('items'));
+        $unitTypes = \App\Models\UnitType::orderBy('name')->get();
+        return view('medical-supply.items.index', compact('items', 'unitTypes'));
     }
 
     public function print(Request $request)
@@ -81,7 +82,7 @@ class MedicalSupplyItemController extends Controller
         $validated = $request->validate([
             'item_name' => 'required|string',
             'unit' => 'nullable|string|max:100',
-            'statement' => 'required|in:محلي,مستورد,شام-بونص',
+            'statement' => 'required|in:محلي,مستورد',
             'vat_percent' => 'required|numeric',
             'unit_price' => 'required|numeric|min:0',
             'stock_type' => 'nullable|string|max:150',

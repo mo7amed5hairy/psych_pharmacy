@@ -18,7 +18,12 @@
                 </div>
                 <div>
                     <label class="label">الوحدة</label>
-                    <input type="text" name="unit" id="msUnit" class="input" value="{{ old('unit') }}" placeholder="مثال: قرص / فيال">
+                    <select name="unit" id="msUnit" class="input">
+                        <option value="">اختر الوحدة</option>
+                        @foreach($unitTypes as $unitType)
+                            <option value="{{ $unitType->name }}" {{ old('unit') === $unitType->name ? 'selected' : '' }}>{{ $unitType->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
                     <label class="label">نوع المخزون</label>
@@ -31,7 +36,6 @@
                         <option value="">اختر البيان</option>
                         <option value="محلي" {{ old('statement') === 'محلي' ? 'selected' : '' }}>محلي (5%)</option>
                         <option value="مستورد" {{ old('statement') === 'مستورد' ? 'selected' : '' }}>مستورد (7%)</option>
-                        <option value="شام-بونص" {{ old('statement') === 'شام-بونص' ? 'selected' : '' }}>شام-بونص</option>
                     </select>
                 </div>
                 <div>
@@ -184,7 +188,16 @@
     function editMsItem(btn) {
         const row = btn.closest('tr');
         document.getElementById('msItemName').value = row.dataset.itemName || '';
-        document.getElementById('msUnit').value = row.dataset.unit || '';
+        const unitSelect = document.getElementById('msUnit');
+        const unitVal = row.dataset.unit || '';
+        if (unitVal && !Array.from(unitSelect.options).some(o => o.value === unitVal)) {
+            const opt = document.createElement('option');
+            opt.value = unitVal;
+            opt.textContent = unitVal + ' (قيمة حالية)';
+            opt.dataset.temp = '1';
+            unitSelect.appendChild(opt);
+        }
+        unitSelect.value = unitVal;
         document.getElementById('msStatement').value = row.dataset.statement || '';
         document.getElementById('msVat').value = row.dataset.vat || '14';
         document.getElementById('msUnitPrice').value = row.dataset.unitPrice || '';
@@ -201,6 +214,8 @@
 
     function resetMsForm() {
         document.getElementById('msItemForm').reset();
+        const unitSelect = document.getElementById('msUnit');
+        Array.from(unitSelect.options).forEach(o => { if (o.dataset.temp === '1') o.remove(); });
         document.getElementById('msItemForm').action = '{{ route('medical-supply.items.store') }}';
         document.getElementById('msFormMethod').value = 'POST';
         document.getElementById('msVat').value = '14';
