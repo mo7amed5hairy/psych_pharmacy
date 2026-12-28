@@ -9,7 +9,7 @@ class MedicalSupplyItemController extends Controller
 {
     public function index()
     {
-        $items = MedicalSupplyItem::orderBy('item_name')->get();
+        $items = MedicalSupplyItem::orderByDesc('updated_at')->orderByDesc('id')->get();
         $unitTypes = \App\Models\UnitType::orderBy('name')->get();
         return view('medical-supply.items.index', compact('items', 'unitTypes'));
     }
@@ -25,7 +25,7 @@ class MedicalSupplyItemController extends Controller
             ->get();
 
         $groups = $items->groupBy(function ($item) {
-            $stock = trim((string) $item->stock_type) ?: 'بدون نوع مخزون';
+            $stock = trim((string) $item->stock_type) ?: '----';
             $dept = trim((string) $item->department);
             return $stock . '||' . $dept;
         });

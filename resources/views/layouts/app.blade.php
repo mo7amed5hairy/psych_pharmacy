@@ -297,6 +297,10 @@
             flex-direction: column;
         }
 
+        .flex.min-h-screen {
+            margin-top: -1.2rem;
+        }
+
 
         .stat {
             padding: 1.1rem 1.25rem;
@@ -525,354 +529,354 @@
             <div class="pharmacy-loader-icon">💊</div>
             <div class="pharmacy-loader-text">جاري المعالجة...</div>
         </div>
-    </div>
-
-    @auth
-        <div class="flex min-h-screen">
-            <!-- Sidebar -->
-            <aside class="sidebar sky-blue bg-slate-50 border-emerald-500/10" id="sidebar">
-                <div class="logo-section flex items-center gap-3 mb-6 px-2">
-                    <div
-                        class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center text-white text-xl">
-                        <img src="{{ asset('images/ain-shams-logo.jpg') }}" alt="Logo">
+    </div>@auth<div class="flex min-h-screen"><!-- Sidebar -->
+        <aside class="sidebar sky-blue bg-slate-50 border-emerald-500/10" id="sidebar">
+            <div class="logo-section flex items-center gap-3 mb-6 px-2">
+                <div
+                    class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center text-white text-xl">
+                    <img src="{{ asset('images/ain-shams-logo.jpg') }}" alt="Logo">
+                </div>
+                <div>
+                    <span class="text-sm text-slate-500 whitespace-nowrap">
+                        مستشفيات جامعة عين شمس
+                    </span>
+                    <div class="text-sm text-slate-400">
+                        @if(auth()->user()->isMedicalSupplyUser())
+                            إدارة التموين الطبي
+                        @else
+                            مركز الطب النفسي
+                        @endif
                     </div>
+                    <div class="text-xs text-slate-500">إدارة الصيدلة</div>
+                </div>
+            </div>
+            <nav>
+
+                @if(auth()->user()->isMedicalSupplyUser())
+                    <a href="{{ route('medical-supply.items.index') }}"
+                        class="{{ request()->routeIs('medical-supply.items.*') ? 'active' : '' }}" onclick="showLoader()">
+                        <i class="fas fa-pills text-teal-600"></i><span>إضافة الأدوية</span>
+                    </a>
+
+                    <a href="{{ route('medical-supply.profile.edit') }}"
+                        class="{{ request()->routeIs('medical-supply.profile.*') ? 'active' : '' }}" onclick="showLoader()">
+                        <i class="fas fa-user-circle text-teal-600"></i><span>الملف الشخصي</span>
+                    </a>
+
+                    <a href="{{ route('medical-supply.logout') }}" onclick="showLoader();">
+                        <i class="fas fa-sign-out-alt"></i><span>تسجيل الخروج</span>
+                    </a>
+                @else
+
+
+                    @if(auth()->user()->hasPermission('dashboard'))
+                        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                            onclick="showLoader()">
+                            <i class="fas fa-home"></i><span>الرئيسية</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->employee_code === '1001' || auth()->user()->hasPermission('drafts'))
+                        <a href="{{ route('drafts.index') }}" class="{{ request()->routeIs('drafts.*') ? 'active' : '' }}"
+                            onclick="showLoader()">
+                            <i class="fas fa-cloud-upload-alt text-amber-500"></i><span>المسودات</span>
+                        </a>
+                    @endif
+
+                    @if(in_array(auth()->user()->employee_code, ['1001', '7777', '1010']))
+                        <a href="{{ route('permissions.index') }}"
+                            class="{{ request()->routeIs('permissions.index') ? 'active' : '' }}" onclick="showLoader()">
+                            <i class="fas fa-user-shield text-amber-500"></i><span>صلاحيات المستخدمين</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('users'))
+                        <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}"
+                            onclick="showLoader()">
+                            <i class="fas fa-users-cog"></i><span>إدارة المستخدمين</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('medicines'))
+                        <a href="{{ route('medicines.index') }}" class="{{ request()->routeIs('medicines.*') ? 'active' : '' }}"
+                            onclick="showLoader()">
+                            <i class="fas fa-book-medical"></i><span>قاموس الأدوية</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('units'))
+                        <a href="{{ route('units.index') }}" class="{{ request()->routeIs('units.*') ? 'active' : '' }}"
+                            onclick="showLoader()">
+                            <i class="fas fa-shapes"></i><span>أنواع الوحدات</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('stock'))
+                        <a href="{{ route('stock.index') }}" class="{{ request()->routeIs('stock.*') ? 'active' : '' }}"
+                            onclick="showLoader()">
+                            <i class="fas fa-boxes"></i><span>أرصدة الأدوية</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('stock_transfer'))
+                        <a href="{{ route('stock-transfer.index') }}"
+                            class="{{ request()->routeIs('stock-transfer.*') ? 'active' : '' }}" onclick="showLoader()">
+                            <i class="fas fa-exchange-alt"></i><span>تحويل الأرصدة</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('dispensed_medicines'))
+                        <a href="{{ route('dispensed-medicines.index') }}"
+                            class="{{ request()->routeIs('dispensed-medicines.*') ? 'active' : '' }}" onclick="showLoader()">
+                            <i class="fas fa-pills"></i><span>الأدوية المنصرفة</span>
+                        </a>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('invoice_create') || auth()->user()->hasPermission('invoice_list'))
+                        <div class="sidebar-group-btn {{ request()->routeIs('invoices.*') ? 'open' : '' }}"
+                            onclick="toggleSidebarDropdown('invoices-menu')">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-file-invoice-dollar"></i><span>الفواتير</span>
+                            </div>
+                            <i class="fas fa-chevron-left chevron"></i>
+                        </div>
+                        <div id="invoices-menu" class="sidebar-dropdown {{ request()->routeIs('invoices.*') ? 'show' : '' }}">
+                            @if(auth()->user()->hasPermission('invoice_create'))
+                                <a href="{{ route('invoices.create') }}"
+                                    class="{{ request()->routeIs('invoices.create') ? 'active' : '' }}" onclick="showLoader()">
+                                    <i class="fas fa-plus-circle"></i><span>إضافة فاتورة صرف</span>
+                                </a>
+                            @endif
+                            @if(auth()->user()->hasPermission('invoice_list'))
+                                <a href="{{ route('invoices.index') }}"
+                                    class="{{ request()->routeIs('invoices.index') ? 'active' : '' }}" onclick="showLoader()">
+                                    <i class="fas fa-list-ul"></i><span>قائمة الفواتير</span>
+                                </a>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('report_monthly'))
+                        <div class="sidebar-group-btn {{ request()->routeIs('reports.*') ? 'open' : '' }}"
+                            onclick="toggleSidebarDropdown('reports-menu')">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-chart-bar"></i><span>كشف المنصرف</span>
+                            </div>
+                            <i class="fas fa-chevron-left chevron"></i>
+                        </div>
+                        <div id="reports-menu" class="sidebar-dropdown {{ request()->routeIs('reports.*') ? 'show' : '' }}">
+                            <a href="{{ route('reports.monthly') }}"
+                                class="{{ request()->routeIs('reports.monthly') ? 'active' : '' }}" onclick="showLoader()">
+                                <i class="fas fa-calendar-alt"></i><span>شهري</span>
+                            </a>
+                            <a href="{{ route('reports.daily') }}"
+                                class="{{ request()->routeIs('reports.daily') ? 'active' : '' }}" onclick="showLoader()">
+                                <i class="fas fa-calendar-day"></i><span>يومي</span>
+                            </a>
+                            <a href="{{ route('reports.clinic') }}"
+                                class="{{ request()->routeIs('reports.clinic') ? 'active' : '' }}" onclick="showLoader()">
+                                <i class="fas fa-clinic-medical"></i><span>منصرف العيادة</span>
+                            </a>
+                        </div>
+                    @endif
+
+                    @if(auth()->user()->hasPermission('report_inventory'))
+                        <a href="{{ route('reports.inventory') }}"
+                            class="{{ request()->routeIs('reports.inventory') ? 'active' : '' }}" onclick="showLoader()">
+                            <i class="fas fa-clipboard-list"></i><span>الجرد</span>
+                        </a>
+                    @endif
+
+                    <a href="{{ route('logout') }}"
+                        onclick="event.preventDefault(); showLoader(); document.getElementById('logout-form').submit();">
+                        <i class="fas fa-sign-out-alt"></i><span>تسجيل الخروج</span>
+                    </a>
+
+
+                @endif
+
+            </nav>
+            <form id="logout-form"
+                action="{{ auth()->user()->isMedicalSupplyUser() ? route('medical-supply.logout') : route('logout') }}"
+                method="POST" class="hidden">
+                @csrf
+            </form>
+        </aside><!-- Main Content -->
+        <main class="flex-1 min-w-0 main-content"><!-- Topbar -->
+            <!-- Topbar -->
+            <header class="topbar">
+                <div class="flex items-center gap-3">
+                    <button class="md:hidden text-slate-600"
+                        onclick="document.getElementById('sidebar').classList.toggle('open')">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+
                     <div>
-                        <span class="text-sm text-slate-500 whitespace-nowrap">
-                            مستشفيات جامعة عين شمس
-                        </span>
-                        <div class="text-sm text-slate-400">مركز الطب النفسي</div>
-                        <div class="text-xs text-slate-500">إدارة الصيدلة</div>
+                        <h1 class="text-xl font-extrabold text-slate-900">
+                            @yield('page-title', 'الصفحة الرئيسية')
+                        </h1>
+
+                        <p class="text-sm text-slate-500">
+                            @yield('page-subtitle', '')
+                        </p>
                     </div>
                 </div>
-                <nav>
 
-                        @if(auth()->user()->isMedicalSupplyUser())
-                            <a href="{{ route('medical-supply.items.index') }}" class="{{ request()->routeIs('medical-supply.items.*') ? 'active' : '' }}" onclick="showLoader()">
-                                <i class="fas fa-pills text-teal-600"></i><span>إضافة الأدوية</span>
-                            </a>
+                <div class="flex items-center gap-4">
 
-                            <a href="{{ route('medical-supply.logout') }}"
-                                onclick="event.preventDefault(); showLoader(); document.getElementById('logout-form').submit();">
-                                <i class="fas fa-sign-out-alt"></i><span>تسجيل الخروج</span>
-                            </a>
-                        @else
-
-                    
-                        @if(auth()->user()->hasPermission('dashboard'))
-                            <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"
-                                onclick="showLoader()">
-                                <i class="fas fa-home"></i><span>الرئيسية</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->employee_code === '1001' || auth()->user()->hasPermission('drafts'))
-                            <a href="{{ route('drafts.index') }}"
-                                class="{{ request()->routeIs('drafts.*') ? 'active' : '' }}" onclick="showLoader()">
-                                <i class="fas fa-cloud-upload-alt text-amber-500"></i><span>المسودات</span>
-                            </a>
-                        @endif
-
-                        @if(in_array(auth()->user()->employee_code, ['1001', '7777', '1010']))
-                            <a href="{{ route('permissions.index') }}"
-                                class="{{ request()->routeIs('permissions.index') ? 'active' : '' }}" onclick="showLoader()">
-                                <i class="fas fa-user-shield text-amber-500"></i><span>صلاحيات المستخدمين</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('users'))
-                            <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}"
-                                onclick="showLoader()">
-                                <i class="fas fa-users-cog"></i><span>إدارة المستخدمين</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('medicines'))
-                            <a href="{{ route('medicines.index') }}"
-                                class="{{ request()->routeIs('medicines.*') ? 'active' : '' }}" onclick="showLoader()">
-                                <i class="fas fa-book-medical"></i><span>قاموس الأدوية</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('units'))
-                            <a href="{{ route('units.index') }}" class="{{ request()->routeIs('units.*') ? 'active' : '' }}"
-                                onclick="showLoader()">
-                                <i class="fas fa-shapes"></i><span>أنواع الوحدات</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('stock'))
-                            <a href="{{ route('stock.index') }}" class="{{ request()->routeIs('stock.*') ? 'active' : '' }}"
-                                onclick="showLoader()">
-                                <i class="fas fa-boxes"></i><span>أرصدة الأدوية</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('stock_transfer'))
-                            <a href="{{ route('stock-transfer.index') }}"
-                                class="{{ request()->routeIs('stock-transfer.*') ? 'active' : '' }}" onclick="showLoader()">
-                                <i class="fas fa-exchange-alt"></i><span>تحويل الأرصدة</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('dispensed_medicines'))
-                            <a href="{{ route('dispensed-medicines.index') }}"
-                                class="{{ request()->routeIs('dispensed-medicines.*') ? 'active' : '' }}"
-                                onclick="showLoader()">
-                                <i class="fas fa-pills"></i><span>الأدوية المنصرفة</span>
-                            </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('invoice_create') || auth()->user()->hasPermission('invoice_list'))
-                            <div class="sidebar-group-btn {{ request()->routeIs('invoices.*') ? 'open' : '' }}"
-                                onclick="toggleSidebarDropdown('invoices-menu')">
-                                <div class="flex items-center gap-2">
-                                    <i class="fas fa-file-invoice-dollar"></i><span>الفواتير</span>
-                                </div>
-                                <i class="fas fa-chevron-left chevron"></i>
-                            </div>
-                            <div id="invoices-menu"
-                                class="sidebar-dropdown {{ request()->routeIs('invoices.*') ? 'show' : '' }}">
-                                @if(auth()->user()->hasPermission('invoice_create'))
-                                    <a href="{{ route('invoices.create') }}"
-                                        class="{{ request()->routeIs('invoices.create') ? 'active' : '' }}" onclick="showLoader()">
-                                        <i class="fas fa-plus-circle"></i><span>إضافة فاتورة صرف</span>
-                                    </a>
-                                @endif
-                                @if(auth()->user()->hasPermission('invoice_list'))
-                                    <a href="{{ route('invoices.index') }}"
-                                        class="{{ request()->routeIs('invoices.index') ? 'active' : '' }}" onclick="showLoader()">
-                                        <i class="fas fa-list-ul"></i><span>قائمة الفواتير</span>
-                                    </a>
-                                @endif
-                            </div>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('report_monthly'))
-                            <div class="sidebar-group-btn {{ request()->routeIs('reports.*') ? 'open' : '' }}"
-                                onclick="toggleSidebarDropdown('reports-menu')">
-                                <div class="flex items-center gap-2">
-                                    <i class="fas fa-chart-bar"></i><span>كشف المنصرف</span>
-                                </div>
-                                <i class="fas fa-chevron-left chevron"></i>
-                            </div>
-                            <div id="reports-menu" class="sidebar-dropdown {{ request()->routeIs('reports.*') ? 'show' : '' }}">
-                                <a href="{{ route('reports.monthly') }}"
-                                    class="{{ request()->routeIs('reports.monthly') ? 'active' : '' }}" onclick="showLoader()">
-                                    <i class="fas fa-calendar-alt"></i><span>شهري</span>
-                                </a>
-                                <a href="{{ route('reports.daily') }}"
-                                    class="{{ request()->routeIs('reports.daily') ? 'active' : '' }}" onclick="showLoader()">
-                                    <i class="fas fa-calendar-day"></i><span>يومي</span>
-                                </a>
-                                <a href="{{ route('reports.clinic') }}"
-                                    class="{{ request()->routeIs('reports.clinic') ? 'active' : '' }}" onclick="showLoader()">
-                                    <i class="fas fa-clinic-medical"></i><span>منصرف العيادة</span>
-                                </a>
-                            </div>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('report_inventory'))
-                            <a href="{{ route('reports.inventory') }}"
-                                class="{{ request()->routeIs('reports.inventory') ? 'active' : '' }}" onclick="showLoader()">
-                                <i class="fas fa-clipboard-list"></i><span>الجرد</span>
-                            </a>
-                        @endif
-
-                        <a href="{{ route('logout') }}"
-                            onclick="event.preventDefault(); showLoader(); document.getElementById('logout-form').submit();">
-                            <i class="fas fa-sign-out-alt"></i><span>تسجيل الخروج</span>
-                        </a>
-                    
-                    
-                        @endif
-
-                    </nav>
-                    <form id="logout-form" action="{{ auth()->user()->isMedicalSupplyUser() ? route('medical-supply.logout') : route('logout') }}" method="POST" class="hidden">
-                        @csrf
-                    </form>
-            </aside>
-
-            <!-- Main Content -->
-            <main class="flex-1 min-w-0 main-content">
-                <!-- Topbar -->
-                <!-- Topbar -->
-                <header class="topbar">
+                    <!-- User + Notifications -->
                     <div class="flex items-center gap-3">
-                        <button class="md:hidden text-slate-600"
-                            onclick="document.getElementById('sidebar').classList.toggle('open')">
-                            <i class="fas fa-bars text-xl"></i>
-                        </button>
 
-                        <div>
-                            <h1 class="text-xl font-extrabold text-slate-900">
-                                @yield('page-title', 'الصفحة الرئيسية')
-                            </h1>
+                        <div class="text-left">
 
-                            <p class="text-sm text-slate-500">
-                                @yield('page-subtitle', '')
-                            </p>
-                        </div>
-                    </div>
+                            <div class="text-sm font-bold text-slate-800 flex items-center gap-3">
 
-                    <div class="flex items-center gap-4">
+                                <!-- Notification Bell -->
+                                <div class="relative">
 
-                        <!-- User + Notifications -->
-                        <div class="flex items-center gap-3">
+                                    <button id="notif-toggle"
+                                        class="relative w-10 h-10 rounded-full hover:bg-slate-100 transition flex items-center justify-center text-slate-600">
 
-                            <div class="text-left">
+                                        <i class="fas fa-bell text-lg"></i>
 
-                                <div class="text-sm font-bold text-slate-800 flex items-center gap-3">
+                                        @if(auth()->user()->unreadNotifications->count() > 0)
+                                            <span
+                                                class="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center font-bold">
+                                                {{ auth()->user()->unreadNotifications->count() }}
+                                            </span>
+                                        @endif
 
-                                    <!-- Notification Bell -->
-                                    <div class="relative">
+                                    </button>
 
-                                        <button id="notif-toggle"
-                                            class="relative w-10 h-10 rounded-full hover:bg-slate-100 transition flex items-center justify-center text-slate-600">
+                                    <!-- Dropdown -->
+                                    <div id="notif-dropdown"
+                                        class="hidden absolute left-0 mt-3 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-50">
 
-                                            <i class="fas fa-bell text-lg"></i>
+                                        <!-- Header -->
+                                        <div class="px-4 py-3 border-b bg-slate-50 flex justify-between items-center">
+
+                                            <span class="font-extrabold text-sm text-slate-800">
+                                                الإشعارات
+                                            </span>
 
                                             @if(auth()->user()->unreadNotifications->count() > 0)
-                                                <span
-                                                    class="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center font-bold">
-                                                    {{ auth()->user()->unreadNotifications->count() }}
-                                                </span>
+                                                <form action="{{ route('notifications.markAllRead') }}" method="POST">
+                                                    @csrf
+
+                                                    <button type="submit"
+                                                        class="text-xs text-sky-600 hover:text-sky-700 font-bold">
+                                                        تحديد الكل كمقروء
+                                                    </button>
+                                                </form>
                                             @endif
 
-                                        </button>
+                                        </div>
 
-                                        <!-- Dropdown -->
-                                        <div id="notif-dropdown"
-                                            class="hidden absolute left-0 mt-3 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-50">
+                                        <!-- Notifications -->
+                                        <div class="max-h-[350px] overflow-y-auto">
 
-                                            <!-- Header -->
-                                            <div class="px-4 py-3 border-b bg-slate-50 flex justify-between items-center">
+                                            @forelse(auth()->user()->notifications()->take(10)->get() as $notification)
 
-                                                <span class="font-extrabold text-sm text-slate-800">
-                                                    الإشعارات
-                                                </span>
+                                                <div
+                                                    class="p-4 border-b border-slate-100 hover:bg-slate-50 transition {{ $notification->unread() ? 'bg-sky-50' : '' }}">
 
-                                                @if(auth()->user()->unreadNotifications->count() > 0)
-                                                    <form action="{{ route('notifications.markAllRead') }}" method="POST">
-                                                        @csrf
+                                                    <div class="flex gap-3">
 
-                                                        <button type="submit"
-                                                            class="text-xs text-sky-600 hover:text-sky-700 font-bold">
-                                                            تحديد الكل كمقروء
-                                                        </button>
-                                                    </form>
-                                                @endif
+                                                        <div
+                                                            class="w-9 h-9 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0">
+                                                            <i class="fas fa-bell text-sm"></i>
+                                                        </div>
 
-                                            </div>
+                                                        <div class="flex-1">
 
-                                            <!-- Notifications -->
-                                            <div class="max-h-[350px] overflow-y-auto">
+                                                            <p class="text-sm text-slate-700 leading-relaxed font-semibold">
+                                                                {{ $notification->data['message'] ?? 'إشعار جديد' }}
+                                                            </p>
 
-                                                @forelse(auth()->user()->notifications()->take(10)->get() as $notification)
-
-                                                    <div
-                                                        class="p-4 border-b border-slate-100 hover:bg-slate-50 transition {{ $notification->unread() ? 'bg-sky-50' : '' }}">
-
-                                                        <div class="flex gap-3">
-
-                                                            <div
-                                                                class="w-9 h-9 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0">
-                                                                <i class="fas fa-bell text-sm"></i>
-                                                            </div>
-
-                                                            <div class="flex-1">
-
-                                                                <p class="text-sm text-slate-700 leading-relaxed font-semibold">
-                                                                    {{ $notification->data['message'] ?? 'إشعار جديد' }}
-                                                                </p>
-
-                                                                <div class="text-[11px] text-slate-400 mt-1">
-                                                                    <i class="far fa-clock ml-1"></i>
-                                                                    {{ $notification->created_at->diffForHumans() }}
-                                                                </div>
-
+                                                            <div class="text-[11px] text-slate-400 mt-1">
+                                                                <i class="far fa-clock ml-1"></i>
+                                                                {{ $notification->created_at->diffForHumans() }}
                                                             </div>
 
                                                         </div>
 
                                                     </div>
 
-                                                @empty
+                                                </div>
 
-                                                    <div class="p-8 text-center text-slate-400">
+                                            @empty
 
-                                                        <i class="fas fa-bell-slash text-3xl mb-3 opacity-30"></i>
+                                                <div class="p-8 text-center text-slate-400">
 
-                                                        <div class="text-sm">
-                                                            لا توجد إشعارات حالياً
-                                                        </div>
+                                                    <i class="fas fa-bell-slash text-3xl mb-3 opacity-30"></i>
 
+                                                    <div class="text-sm">
+                                                        لا توجد إشعارات حالياً
                                                     </div>
 
-                                                @endforelse
+                                                </div>
 
-                                            </div>
+                                            @endforelse
 
                                         </div>
 
                                     </div>
 
-                                    <span>
-                                        مرحبا: {{ auth()->user()->name }}
-                                    </span>
-
                                 </div>
 
-                                <div class="text-xs text-slate-500">
-                                    كود الموظف: {{ auth()->user()->employee_code }}
-                                </div>
+                                <span>
+                                    مرحبا: {{ auth()->user()->name }}
+                                </span>
 
                             </div>
 
-                            <!-- Avatar -->
-                            <div
-                                class="w-10 h-10 rounded-full bg-gradient-to-br from-sky-500 to-emerald-500 text-white flex items-center justify-center font-bold">
-                                {{ mb_substr(auth()->user()->name, 0, 1) }}
+                            <div class="text-xs text-slate-500">
+                                كود الموظف: {{ auth()->user()->employee_code }}
                             </div>
 
                         </div>
 
-                    </div>
-                </header>
+                        <!-- Avatar -->
+                        <div
+                            class="w-10 h-10 rounded-full bg-gradient-to-br from-sky-500 to-emerald-500 text-white flex items-center justify-center font-bold">
+                            {{ mb_substr(auth()->user()->name, 0, 1) }}
+                        </div>
 
-
-                <!-- Flash Messages -->
-                @if(session('success'))
-                    <div class="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-sm">
-                        <i class="fas fa-check-circle ml-1"></i> {{ session('success') }}
                     </div>
-                @endif
-                @if($errors->any())
-                    <div class="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-sm">
-                        <i class="fas fa-exclamation-circle ml-1"></i> {{ $errors->first() }}
-                    </div>
-                @endif
 
-                <!-- Content -->
-                <div class="p-6 flex-1">
-                    @yield('content')
                 </div>
+            </header>
 
-                <!-- Footer -->
-                <footer class="footer">
-                    <div class="font-bold text-slate-800">
-                        الحقوق البرمجية محفوظة &copy; {{ date('Y') }}
-                    </div>
-                    <a href="https://wa.me/201000876076" target="_blank"
-                        class="inline-block mt-1 text-sky-600 hover:text-sky-700 transition-colors font-medium">
-                        <i class="fab fa-whatsapp ml-1"></i> مهندس / محمد خيرى
-                    </a>
-                </footer>
-            </main>
-        </div>
-    @else
-        @yield('content')
-    @endauth
 
+            <!-- Flash Messages -->
+            @if(session('success'))
+                <div class="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-sm">
+                    <i class="fas fa-check-circle ml-1"></i> {{ session('success') }}
+                </div>
+            @endif
+            @if($errors->any())
+                <div class="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-sm">
+                    <i class="fas fa-exclamation-circle ml-1"></i> {{ $errors->first() }}
+                </div>
+            @endif
+
+            <!-- Content -->
+            <div class="p-6 flex-1">
+                @yield('content')
+            </div>
+
+            <!-- Footer -->
+            <footer class="footer">
+                <div class="font-bold text-slate-800">
+                    الحقوق البرمجية محفوظة &copy; {{ date('Y') }}
+                </div>
+                <a href="https://wa.me/201000876076" target="_blank"
+                    class="inline-block mt-1 text-sky-600 hover:text-sky-700 transition-colors font-medium">
+                    <i class="fab fa-whatsapp ml-1"></i> مهندس / محمد خيرى
+                </a>
+            </footer>
+        </main>
+    </div>@else{!! $__env->yieldContent('content') !!}@endauth
     <script>
         // Show/Hide Loader
         function showLoader() {
@@ -970,23 +974,25 @@
     </script>
 
     @auth
-        {{-- Loaded before @stack('scripts') so page scripts can use window.PsychDrafts immediately. --}}
-        <div id="draftSyncPill" class="draft-sync-pill" data-state="idle" hidden>
-            <i class="fas fa-cloud" data-draft-icon></i>
-            <span data-draft-text>المسودات جاهزة</span>
-        </div>
+        @if(!auth()->user()->isMedicalSupplyUser())
+            {{-- Loaded before @stack('scripts') so page scripts can use window.PsychDrafts immediately. --}}
+            <div id="draftSyncPill" class="draft-sync-pill" data-state="idle" hidden>
+                <i class="fas fa-cloud" data-draft-icon></i>
+                <span data-draft-text>المسودات جاهزة</span>
+            </div>
 
-        <script>
-            window.PsychDraftConfig = {
-                userId: {{ auth()->id() }},
-                routes: {
-                    mine: @json(route('drafts.mine')),
-                    sync: @json(route('drafts.sync'))
-                },
-                csrf: @json(csrf_token())
-            };
-        </script>
-        <script src="{{ asset('js/drafts.js') }}"></script>
+            <script>
+                window.PsychDraftConfig = {
+                    userId: {{ auth()->id() }},
+                    routes: {
+                        mine: @json(route('drafts.mine')),
+                        sync: @json(route('drafts.sync'))
+                    },
+                    csrf: @json(csrf_token())
+                };
+            </script>
+            <script src="{{ asset('js/drafts.js') }}"></script>
+        @endif
     @endauth
 
     @stack('scripts')

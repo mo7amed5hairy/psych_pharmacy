@@ -13,6 +13,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\DraftController;
 use App\Http\Controllers\MedicalSupplyAuthController;
 use App\Http\Controllers\MedicalSupplyItemController;
+use App\Http\Controllers\MedicalSupplyProfileController;
 
 // Public routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -22,12 +23,13 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::prefix('medical-supply')->name('medical-supply.')->group(function () {
     Route::get('/login', [MedicalSupplyAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [MedicalSupplyAuthController::class, 'login'])->name('login.submit');
+    // Logout works with GET and POST so it never lands on a 419/405 page.
+    Route::match(['get', 'post'], '/logout', [MedicalSupplyAuthController::class, 'logout'])->name('logout');
 });
 
 // Protected routes
 Route::middleware(['auth'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::post('/medical-supply/logout', [MedicalSupplyAuthController::class, 'logout'])->name('medical-supply.logout');
 
     // Unauthorized Access Page (accessible to any authenticated user)
     Route::get('/unauthorized', function () {
@@ -42,6 +44,10 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/items', [MedicalSupplyItemController::class, 'store'])->name('items.store')->middleware('permission:medical_supply_medicines');
         Route::put('/items/{medicalSupplyItem}', [MedicalSupplyItemController::class, 'update'])->name('items.update')->middleware('permission:medical_supply_medicines');
         Route::delete('/items/{medicalSupplyItem}', [MedicalSupplyItemController::class, 'destroy'])->name('items.destroy')->middleware('permission:medical_supply_medicines');
+
+        // Medical supply user profile
+        Route::get('/profile', [MedicalSupplyProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('/profile', [MedicalSupplyProfileController::class, 'update'])->name('profile.update');
     });
 
     // Normal pharmacy routes (blocked for medical-supply users)

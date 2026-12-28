@@ -3,7 +3,7 @@
 @section('title', 'تسجيل دخول - إدارة التموين الطبي')
 
 @section('content')
-    <div class="relative flex items-center justify-center min-h-screen p-6 bg-cover bg-center bg-no-repeat" style="
+<div class="relative flex items-center justify-center min-h-screen p-6 bg-cover bg-center bg-no-repeat" style="
             width: 100%;
             min-height: 100vh;
             background:

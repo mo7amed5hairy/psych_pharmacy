@@ -19,6 +19,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'block-medical-supply' => \App\Http\Middleware\BlockMedicalSupplyUsers::class,
         ]);
 
+        // Guests in the medical-supply area go to the medical-supply login page,
+        // not the normal pharmacy login page.
+        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
+            return $request->is('medical-supply', 'medical-supply/*')
+                ? route('medical-supply.login')
+                : route('login');
+        });
+
         // Marks a draft as finalized right after its real controller saved the data.
         $middleware->web(append: [
             \App\Http\Middleware\FinalizeDraftAfterSave::class,
