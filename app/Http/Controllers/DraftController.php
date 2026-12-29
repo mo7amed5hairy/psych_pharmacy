@@ -6,6 +6,7 @@ use App\Models\Draft;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Services\DraftFinalizer;
+use App\Services\DraftReconciler;
 use App\Services\MaintenanceService;
 use App\Services\ProjectBackupService;
 use App\Support\DraftClosure;
@@ -27,7 +28,8 @@ class DraftController extends Controller
     public function __construct(
         private DraftFinalizer $finalizer,
         private MaintenanceService $maintenance,
-        private ProjectBackupService $backup
+        private ProjectBackupService $backup,
+        private DraftReconciler $reconciler
     ) {
     }
 
@@ -45,36 +47,17 @@ class DraftController extends Controller
             Draft::where('user_id', $userId)->whereIn('uuid', $closed)->delete();
         }
 
+        // Heal drafts whose real record already exists in the database (the
+        // user pressed "save" but the draft row lingered). Covers every type.
+        $healed = $this->reconciler->healUser(Auth::user());
+        if ($healed !== []) {
+            $closed = array_values(array_unique(array_merge($closed, $healed)));
+        }
+
         $pendingRows = Draft::where('user_id', $userId)
             ->pending()
             ->orderBy('updated_at')
             ->get();
-
-        // Heal invoice drafts whose real invoice already exists but whose
-        // response never reached the browser (connection dropped after the
-        // server committed). One query for the whole batch.
-        $invoiceUuids = $pendingRows->where('type', 'invoice')->pluck('uuid')->all();
-
-        if ($invoiceUuids !== []) {
-            $savedUuids = Invoice::where('user_id', $userId)
-                ->whereIn('client_uuid', $invoiceUuids)
-                ->pluck('client_uuid')
-                ->filter()
-                ->values()
-                ->all();
-
-            if ($savedUuids !== []) {
-                DraftClosure::closeMany($userId, array_map('strval', $savedUuids));
-
-                Draft::where('user_id', $userId)->whereIn('uuid', $savedUuids)->delete();
-
-                $pendingRows = $pendingRows
-                    ->whereNotIn('uuid', $savedUuids)
-                    ->values();
-
-                $closed = array_values(array_unique(array_merge($closed, $savedUuids)));
-            }
-        }
 
         $pending = $pendingRows
             ->map(fn (Draft $draft) => [
@@ -222,6 +205,13 @@ class DraftController extends Controller
      */
     public function index()
     {
+        // The recovery screen renders every pending draft with its editable
+        // form; with many drafts this needs more than the default 128 MB.
+        ini_set('memory_limit', '512M');
+
+        // Drop drafts whose real record already exists in the database.
+        $this->reconciler->healAll();
+
         $drafts = Draft::with('user')
             ->pending()
             ->orderBy('user_id')

@@ -202,6 +202,15 @@
         }
 
 
+        .sidebar-collapsed .sidebar {
+            display: none;
+        }
+
+        /* Keep the items table filling its wrapper (Firefox keeps DataTables pixel width otherwise) */
+        #msItemsTable {
+            width: 100% !important;
+        }
+
         .sidebar {
             width: 260px;
             flex-shrink: 0;
@@ -529,7 +538,7 @@
             <div class="pharmacy-loader-icon">💊</div>
             <div class="pharmacy-loader-text">جاري المعالجة...</div>
         </div>
-    </div>@auth<div class="flex min-h-screen"><!-- Sidebar -->
+    </div>@auth<div class="flex min-h-screen" id="appLayout"><script>if (localStorage.getItem('sidebarCollapsed') === '1') { document.currentScript.parentElement.classList.add('sidebar-collapsed'); }</script><!-- Sidebar -->
         <aside class="sidebar sky-blue bg-slate-50 border-emerald-500/10" id="sidebar">
             <div class="logo-section flex items-center gap-3 mb-6 px-2">
                 <div
@@ -706,8 +715,8 @@
             <!-- Topbar -->
             <header class="topbar">
                 <div class="flex items-center gap-3">
-                    <button class="md:hidden text-slate-600"
-                        onclick="document.getElementById('sidebar').classList.toggle('open')">
+                    <button id="sidebarToggle" type="button" class="text-slate-600 hover:bg-slate-100 rounded-lg p-2"
+                        title="إخفاء / إظهار القائمة" onclick="toggleSidebar()">
                         <i class="fas fa-bars text-xl"></i>
                     </button>
 
@@ -954,6 +963,37 @@
                 });
             }
         });
+
+        // Sidebar Collapse/Expand Toggle
+        function toggleSidebar() {
+            const layout = document.getElementById('appLayout');
+            const sidebar = document.getElementById('sidebar');
+            if (!layout || !sidebar) return;
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('open');
+                return;
+            }
+            const collapsed = !layout.classList.contains('sidebar-collapsed');
+            layout.classList.toggle('sidebar-collapsed', collapsed);
+            try { localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0'); } catch (e) { }
+            adjustMsTableWidth();
+            setTimeout(adjustMsTableWidth, 60);
+            setTimeout(adjustMsTableWidth, 350);
+        }
+
+        // Make the medical-supply items table fill the new width after the sidebar toggles
+        function adjustMsTableWidth() {
+            const table = document.getElementById('msItemsTable');
+            if (!table) return;
+            table.style.width = '100%';
+            void table.offsetWidth;
+            if (window.msItemsDt) {
+                window.msItemsDt.columns.adjust();
+            }
+            // Firefox keeps the pixel width DataTables sets; clear it so the table fills the wrapper.
+            table.style.width = '';
+            table.style.minWidth = '100%';
+        }
 
         // Sidebar Dropdown Toggle
         function toggleSidebarDropdown(id) {

@@ -8,7 +8,7 @@
             min-height: 100vh;
             background:
             linear-gradient(rgba(15, 118, 110, 0.55), rgba(236, 253, 245, 0.82)),
-            url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1600&q=80');
+            url('{{ asset('images/medical-supply-bg.jpg') }}');
             background-size: cover;
             background-position: center;
         ">

@@ -888,7 +888,7 @@ class DraftTest extends TestCase
             ->get(route('drafts.index'))
             ->assertOk();
 
-        $response->assertSee('data-draft-list data-page-size="5"', false)
+        $response->assertSee('data-draft-list data-page-size="10"', false)
             ->assertSee('data-draft-pagination', false)
             ->assertSee('حذف كل مسودات', false)
             ->assertSee('data-loading-text="جاري الحذف..."', false)

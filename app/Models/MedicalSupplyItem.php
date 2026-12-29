@@ -43,13 +43,96 @@ class MedicalSupplyItem extends Model
         return self::statementOptions()[$statement] ?? 0.0;
     }
 
-    public static function calculateFinalPrice($unitPrice, ?string $statement, $vatPercent = 14): float
+    public static function calculateFinalPrice($unitPrice, ?string $statement, $vatPercent = 0): float
     {
         $unit = (float) $unitPrice;
         $commission = self::commissionPercent($statement);
         $vat = (float) $vatPercent;
         $total = $unit + ($unit * $commission / 100) + ($unit * $vat / 100);
         return round($total, 4);
+    }
+
+    /**
+     * Stock type is derived from the unit type as the singular unit name
+     * (e.g. قرص => قرص, أمبول => أمبول, فيال => فيال).
+     */
+    public static function stockTypeFromUnit(?string $unit): string
+    {
+        $raw = trim((string) $unit);
+        if ($raw === '') {
+            return '----';
+        }
+
+        // Normalized unit => singular display name (old plural values are folded into the singular).
+        $map = [
+            'قرص' => 'قرص',
+            'اقراص' => 'قرص',
+            'اقراص مهبليه' => 'قرص مهبلي',
+            'كبسوله' => 'كبسولة',
+            'كبسولات' => 'كبسولة',
+            'امبول' => 'أمبول',
+            'امبولات' => 'أمبول',
+            'كيس' => 'كيس',
+            'اكياس' => 'كيس',
+            'زجاجه' => 'زجاجة',
+            'زجاجات' => 'زجاجة',
+            'تيوب' => 'تيوب',
+            'قطره' => 'قطرة',
+            'قطرات' => 'قطرة',
+            'انبوبه' => 'أنبوبة',
+            'انابيب' => 'أنبوبة',
+            'خرطوش' => 'خرطوش',
+            'خرطوشه' => 'خرطوش',
+            'خراطيش' => 'خرطوش',
+            'سرنجه' => 'سرنجة',
+            'سرنجات' => 'سرنجة',
+            'فيال' => 'فيال',
+            'فيالات' => 'فيال',
+            'قلم' => 'قلم',
+            'اقلام' => 'قلم',
+            'علبه' => 'علبة',
+            'علب' => 'علبة',
+            'باتش' => 'باتش',
+            'سبراي' => 'سبراي',
+            'بخاخه' => 'بخاخة',
+            'بخاخات' => 'بخاخة',
+            'محلول' => 'محلول',
+            'محاليل' => 'محلول',
+            'كريم' => 'كريم',
+            'كريمات' => 'كريم',
+            'لبوس' => 'لبوس',
+            'جل' => 'جل',
+            'برطمان' => 'برطمان',
+            'بودر' => 'بودر',
+            'فيلم' => 'فيلم',
+            'افلام' => 'فيلم',
+            'ورقه' => 'ورقة',
+            'مضمضه' => 'مضمضة',
+            'شراب' => 'شراب',
+            'قطعه' => 'قطعة',
+            'قطع' => 'قطعة',
+            'متر' => 'متر',
+            'رباط' => 'رباط',
+            'اربطة' => 'رباط',
+            'بكره' => 'بكرة',
+            'جركن' => 'جركن',
+        ];
+
+        return $map[self::normalizeUnitName($raw)] ?? $raw;
+    }
+
+    private static function normalizeUnitName(string $value): string
+    {
+        $value = str_replace(['أ', 'إ', 'آ'], 'ا', $value);
+        $value = str_replace(['ة', 'ى'], ['ه', 'ي'], $value);
+        $value = preg_replace('/\s+/u', ' ', trim($value));
+
+        return mb_strtolower($value, 'UTF-8');
+    }
+
+    public function getDerivedStockTypeAttribute(): string
+    {
+        return self::stockTypeFromUnit($this->unit);
     }
 
     public static function formatSupplyMonthFromDate($date): string

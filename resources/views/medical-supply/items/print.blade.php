@@ -41,8 +41,16 @@
             text-align: center;
         }
 
-        .stock-type {
+        .dept-title {
             font-size: 22px;
+            font-weight: 700;
+            text-align: center;
+            margin: 10px 0 2px;
+            page-break-after: avoid;
+        }
+
+        .stock-type {
+            font-size: 17px;
             font-weight: 700;
             text-align: center;
         }
@@ -153,29 +161,25 @@
     </div>
 
     @php
-        $grouped = $items->groupBy(function ($item) {
-            return trim((string) $item->stock_type) ?: '----';
+        // Department/store title first, then the stock type (unit) under it.
+        $byDeptFirst = $items->groupBy(function ($item) {
+            return trim((string) $item->department);
         });
     @endphp
 
-    @foreach($grouped as $stockType => $stockItems)
-        @php
-            $byDept = $stockItems->groupBy(function ($item) {
-                return trim((string) $item->department) ?: '';
-            });
-            $month = $stockItems->first()?->display_supply_month ?: '';
-        @endphp
+    @foreach($byDeptFirst as $dept => $deptItems)
         <div class="group">
-            <div class="group-head">
-                <div class="stock-type">{{ $stockType }}</div>
-                <div class="month">{{ $month }}</div>
-                <div class="month">-------</div>
-            </div>
+            @if($dept !== '')
+                <div class="dept-title">{{ $dept }}</div>
+            @endif
 
-            @foreach($byDept as $dept => $deptItems)
-                @if($dept !== '')
-                    <div class="dept">{{ $dept }}</div>
-                @endif
+            @foreach($deptItems->groupBy(fn ($item) => $item->derived_stock_type ?: '----') as $stockType => $stockItems)
+                @php $month = $stockItems->first()?->display_supply_month ?: ''; @endphp
+                <div class="group-head">
+                    <div class="stock-type">{{ $stockType }}</div>
+                    <div class="month">{{ $month }}</div>
+                    <div class="month">-------</div>
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -189,7 +193,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($deptItems as $i => $item)
+                        @foreach($stockItems as $i => $item)
                             <tr>
                                 <td>{{ rtrim(rtrim(number_format((float) $item->final_price, 2), '0'), '.') }}</td>
                                 <td>{{ rtrim(rtrim(number_format((float) $item->unit_price, 4), '0'), '.') }}</td>

@@ -260,7 +260,7 @@
                 @endif
             </div>
 
-            <div class="space-y-4" data-draft-list data-page-size="5">
+            <div class="space-y-4" data-draft-list data-page-size="10">
                 @foreach($drafts as $draft)
                     <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60" data-draft-item>
                         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -318,12 +318,12 @@
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                         @foreach($form['fields'] as $field)
                                             <div>
-                                                @include('drafts.partials.field', [
+                                                {!! view('drafts.partials.field', [
                                                     'name' => $field['name'],
                                                     'field' => $field,
                                                     'value' => $field['value'],
                                                     'showLabel' => true,
-                                                ])
+                                                ])->render() !!}
                                             </div>
                                         @endforeach
                                     </div>
@@ -351,12 +351,12 @@
                                                             <td class="text-center text-xs text-slate-500" data-row-number>{{ $loop->iteration }}</td>
                                                             @foreach($group['columns'] as $column)
                                                                 <td>
-                                                                    @include('drafts.partials.field', [
+                                                                    {!! view('drafts.partials.field', [
                                                                         'name' => $group['name'] . '[' . $index . '][' . $column['name'] . ']',
                                                                         'field' => $column,
                                                                         'value' => $row[$column['name']] ?? '',
                                                                         'showLabel' => false,
-                                                                    ])
+                                                                    ])->render() !!}
                                                                 </td>
                                                             @endforeach
                                                             <td class="text-center">
@@ -377,12 +377,12 @@
                                                 <td class="text-center text-xs text-slate-500" data-row-number></td>
                                                 @foreach($group['columns'] as $column)
                                                     <td>
-                                                        @include('drafts.partials.field', [
+                                                        {!! view('drafts.partials.field', [
                                                             'name' => $group['name'] . '[__INDEX__][' . $column['name'] . ']',
                                                             'field' => $column,
                                                             'value' => '',
                                                             'showLabel' => false,
-                                                        ])
+                                                        ])->render() !!}
                                                     </td>
                                                 @endforeach
                                                 <td class="text-center">
@@ -618,7 +618,7 @@
                     return;
                 }
 
-                var pageSize = Math.max(1, parseInt(list.getAttribute('data-page-size'), 10) || 5);
+                var pageSize = Math.max(1, parseInt(list.getAttribute('data-page-size'), 10) || 10);
                 var pages = Math.ceil(items.length / pageSize);
 
                 if (pages <= 1) {

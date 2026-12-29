@@ -5,6 +5,9 @@
 @section('page-subtitle', 'إضافة وعرض أصناف التموين الطبي')
 
 @section('content')
+@php
+    $msMonths = $items->pluck('display_supply_month')->filter()->unique()->values();
+@endphp
 <div class="card p-5 mb-5">
         <form id="msItemForm" method="POST" action="{{ route('medical-supply.items.store') }}">
             @csrf
@@ -16,23 +19,15 @@
                     <textarea name="item_name" id="msItemName" class="input" rows="3" required
                         placeholder="اكتب اسم الصنف">{{ old('item_name') }}</textarea>
                 </div>
-                <div>
-                    <label class="label">الوحدة</label>
-                    <select name="unit" id="msUnit" class="input">
-                        <option value="">اختر الوحدة</option>
-                        @foreach($unitTypes as $unitType)
-                            <option value="{{ $unitType->name }}" {{ old('unit') === $unitType->name ? 'selected' : '' }}>
-                                {{ $unitType->name }}
-                            </option>
-                        @endforeach
-                    </select>
+                <div class="relative">
+                    <label class="label">نوع الوحدة <span class="text-rose-500">*</span></label>
+                    <input type="text" id="msUnitSearch" class="input" autocomplete="off" required
+                        placeholder="ابحث أو أضف وحدة جديدة" value="{{ old('unit') }}">
+                    <input type="hidden" name="unit" id="msUnit" value="{{ old('unit') }}">
+                    <div id="msUnitList"
+                        class="absolute z-50 bg-white border rounded mt-1 max-h-48 overflow-auto hidden"
+                        style="width:100%; box-shadow:0 4px 12px rgba(0,0,0,.15);"></div>
                 </div>
-                <div>
-                    <label class="label">نوع المخزون</label>
-                    <input type="text" name="stock_type" id="msStockType" class="input" value="{{ old('stock_type') }}"
-                        placeholder="مثال: أقراص / محاليل">
-                </div>
-
                 <div>
                     <label class="label">البيان <span class="text-rose-500">*</span></label>
                     <select name="statement" id="msStatement" class="input" required>
@@ -42,13 +37,9 @@
                     </select>
                 </div>
                 <div>
-                    <label class="label">القيمة المضافة</label>
-                    <div class="input flex items-center justify-between bg-slate-100 text-slate-700 font-bold cursor-not-allowed"
-                        style="background:#e2e8f0; border-color:#94a3b8;">
-                        <span>14%</span>
-                        <span class="text-xs text-slate-500">ثابتة</span>
-                    </div>
-                    <input type="hidden" name="vat_percent" id="msVat" value="14">
+                    <label class="label">القيمة المضافة (اختياري)</label>
+                    <input type="number" name="vat_percent" id="msVat" class="input" step="0.01" min="0"
+                        value="{{ old('vat_percent') }}" placeholder="مثال: 14 (يعني 14%)">
                 </div>
                 <div>
                     <label class="label">سعر الوحدة <span class="text-rose-500">*</span></label>
@@ -66,10 +57,14 @@
                     <input type="text" name="bonus" id="msBonus" class="input" value="{{ old('bonus') }}"
                         placeholder="اختياري">
                 </div>
-                <div>
+                <div class="relative">
                     <label class="label">المكان أو القسم</label>
-                    <input type="text" name="department" id="msDepartment" class="input" value="{{ old('department') }}"
-                        placeholder="مثال: الأورام">
+                    <input type="text" id="msDepartmentSearch" class="input" autocomplete="off"
+                        placeholder="ابحث أو أضف مخزن جديد" value="{{ old('department') }}">
+                    <input type="hidden" name="department" id="msDepartment" value="{{ old('department') }}">
+                    <div id="msDepartmentList"
+                        class="absolute z-50 bg-white border rounded mt-1 max-h-48 overflow-auto hidden"
+                        style="width:100%; box-shadow:0 4px 12px rgba(0,0,0,.15);"></div>
                 </div>
             </div>
 
@@ -93,6 +88,17 @@
                     style="border:1px solid #cbd5e1;">
                     <i class="fas fa-print"></i> طباعة
                 </button>
+                <div class="relative" style="min-width:170px;">
+                    <input type="text" id="msMonthSearch" class="input" placeholder="فلترة حسب الشهر (الكل)"
+                        autocomplete="off" style="cursor:text;">
+                    <div id="msMonthList" class="absolute z-50 bg-white border rounded mt-1 max-h-48 overflow-auto hidden"
+                        style="width:100%; box-shadow:0 4px 12px rgba(0,0,0,.15);">
+                        <div class="ms-month-option px-3 py-2 cursor-pointer hover:bg-slate-100 font-semibold" data-value="">الكل</div>
+                        @foreach($msMonths as $mth)
+                            <div class="ms-month-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="{{ $mth }}">{{ $mth }}</div>
+                        @endforeach
+                    </div>
+                </div>
                 <label class="text-sm font-semibold text-slate-600 mr-2">ترتيب:</label>
                 <select id="msSort" class="input" style="width:auto; min-width:140px;">
                     <option value="az">أ - ي (A-Z)</option>
@@ -122,7 +128,7 @@
                         <tr data-id="{{ $item->id }}" data-item-name="{{ e($item->item_name) }}"
                             data-unit="{{ e($item->unit) }}" data-statement="{{ e($item->statement) }}"
                             data-vat="{{ $item->vat_percent }}" data-unit-price="{{ $item->unit_price }}"
-                            data-final-price="{{ $item->final_price }}" data-stock-type="{{ e($item->stock_type) }}"
+                            data-final-price="{{ $item->final_price }}" data-stock-type="{{ e($item->derived_stock_type) }}"
                             data-bonus="{{ e($item->bonus) }}" data-department="{{ e($item->department) }}"
                             data-supply-month="{{ e($item->display_supply_month) }}">
                             <td class="font-semibold whitespace-pre-wrap">{{ $item->item_name }}</td>
@@ -140,7 +146,7 @@
                             </td>
                             <td>{{ rtrim(rtrim(number_format((float) $item->vat_percent, 2), '0'), '.') }}%</td>
                             <td>{{ rtrim(rtrim(number_format((float) $item->unit_price, 4), '0'), '.') }}</td>
-                            <td>{{ $item->stock_type ?: '-' }}</td>
+                            <td>{{ $item->derived_stock_type ?: '-' }}</td>
                             <td class="font-bold text-emerald-700">
                                 {{ rtrim(rtrim(number_format((float) $item->final_price, 4), '0'), '.') }}
                             </td>
@@ -172,6 +178,154 @@
 
 @push('scripts')
     <script>
+        function confirmDelete(btn) {
+            if (confirm('هل أنت متأكد من حذف هذا الصنف؟')) {
+                showLoader();
+                btn.closest('form').submit();
+            }
+        }
+
+        var msStores = @json($stores);
+        var msUnits = @json($unitTypes->pluck('name')->values());
+
+        function escHtml(value) {
+            return String(value).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function renderMsDepartmentOptions(query) {
+            var list = document.getElementById('msDepartmentList');
+            var search = document.getElementById('msDepartmentSearch');
+            if (!list || !search) return;
+            var q = (query || '').trim();
+            var qLower = q.toLowerCase();
+            var html = '';
+            msStores.forEach(function (name) {
+                if (qLower === '' || String(name).toLowerCase().indexOf(qLower) !== -1) {
+                    html += '<div class="ms-dept-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="' + escHtml(name) + '">' + escHtml(name) + '</div>';
+                }
+            });
+            var exact = msStores.some(function (name) { return String(name).toLowerCase() === qLower; });
+            if (q !== '' && !exact) {
+                html += '<div class="ms-dept-add px-3 py-2 cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold" data-name="' + escHtml(q) + '">+ إضافة «' + escHtml(q) + '» كمخزن جديد</div>';
+            }
+            if (!html) html = '<div class="px-3 py-2 text-slate-400 text-sm">لا توجد نتائج</div>';
+            list.innerHTML = html;
+            list.classList.remove('hidden');
+        }
+
+        function selectMsDepartment(name) {
+            var list = document.getElementById('msDepartmentList');
+            document.getElementById('msDepartment').value = name;
+            document.getElementById('msDepartmentSearch').value = name;
+            if (list) list.classList.add('hidden');
+        }
+
+        function setMsDepartmentValue(name) {
+            if (name && !msStores.some(function (s) { return s === name; })) {
+                msStores.push(name);
+            }
+            selectMsDepartment(name || '');
+        }
+
+        var msDeptAdding = false;
+
+        async function addMsDepartment(name) {
+            if (!name || msDeptAdding) return;
+            msDeptAdding = true;
+            try {
+                var res = await fetch('{{ route('medical-supply.stores.store') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({ name: name })
+                });
+                var data = await res.json();
+                if (!res.ok) {
+                    alert(data.message || 'تعذر إضافة المخزن.');
+                    return;
+                }
+                if (!msStores.some(function (s) { return s === data.name; })) {
+                    msStores.push(data.name);
+                }
+                selectMsDepartment(data.name);
+            } catch (e) {
+                alert('تعذر إضافة المخزن. حاول مرة أخرى.');
+            } finally {
+                msDeptAdding = false;
+            }
+        }
+
+        function renderMsUnitOptions(query) {
+            var list = document.getElementById('msUnitList');
+            var search = document.getElementById('msUnitSearch');
+            if (!list || !search) return;
+            var q = (query || '').trim();
+            var qLower = q.toLowerCase();
+            var html = '';
+            msUnits.forEach(function (name) {
+                if (qLower === '' || String(name).toLowerCase().indexOf(qLower) !== -1) {
+                    html += '<div class="ms-unit-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="' + escHtml(name) + '">' + escHtml(name) + '</div>';
+                }
+            });
+            var exact = msUnits.some(function (name) { return String(name).toLowerCase() === qLower; });
+            if (q !== '' && !exact) {
+                html += '<div class="ms-unit-add px-3 py-2 cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold" data-name="' + escHtml(q) + '">+ إضافة «' + escHtml(q) + '» كوحدة جديدة</div>';
+            }
+            if (!html) html = '<div class="px-3 py-2 text-slate-400 text-sm">لا توجد نتائج</div>';
+            list.innerHTML = html;
+            list.classList.remove('hidden');
+        }
+
+        function selectMsUnit(name) {
+            var list = document.getElementById('msUnitList');
+            document.getElementById('msUnit').value = name;
+            document.getElementById('msUnitSearch').value = name;
+            if (list) list.classList.add('hidden');
+        }
+
+        function setMsUnitValue(name) {
+            if (name && !msUnits.some(function (u) { return u === name; })) {
+                msUnits.push(name);
+            }
+            selectMsUnit(name || '');
+        }
+
+        var msUnitAdding = false;
+
+        async function addMsUnit(name) {
+            if (!name || msUnitAdding) return;
+            msUnitAdding = true;
+            try {
+                var res = await fetch('{{ route('medical-supply.units.store') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({ name: name })
+                });
+                var data = await res.json();
+                if (!res.ok) {
+                    alert(data.message || 'تعذر إضافة الوحدة.');
+                    return;
+                }
+                if (!msUnits.some(function (u) { return u === data.name; })) {
+                    msUnits.push(data.name);
+                }
+                selectMsUnit(data.name);
+            } catch (e) {
+                alert('تعذر إضافة الوحدة. حاول مرة أخرى.');
+            } finally {
+                msUnitAdding = false;
+            }
+        }
+
         function msCommission(statement) {
             if (statement === 'محلي') return 5;
             if (statement === 'مستورد') return 7;
@@ -181,7 +335,7 @@
         function calcMsFinal() {
             const unit = parseFloat(document.getElementById('msUnitPrice').value || '0');
             const statement = document.getElementById('msStatement').value;
-            const vat = parseFloat(document.getElementById('msVat').value || '14');
+            const vat = parseFloat(document.getElementById('msVat').value || '0');
             const commission = msCommission(statement);
             if (!unit || !statement) {
                 document.getElementById('msFinalPricePreview').value = '';
@@ -193,26 +347,17 @@
 
         document.getElementById('msUnitPrice').addEventListener('input', calcMsFinal);
         document.getElementById('msStatement').addEventListener('change', calcMsFinal);
+        document.getElementById('msVat').addEventListener('input', calcMsFinal);
 
         function editMsItem(btn) {
             const row = btn.closest('tr');
             document.getElementById('msItemName').value = row.dataset.itemName || '';
-            const unitSelect = document.getElementById('msUnit');
-            const unitVal = row.dataset.unit || '';
-            if (unitVal && !Array.from(unitSelect.options).some(o => o.value === unitVal)) {
-                const opt = document.createElement('option');
-                opt.value = unitVal;
-                opt.textContent = unitVal + ' (قيمة حالية)';
-                opt.dataset.temp = '1';
-                unitSelect.appendChild(opt);
-            }
-            unitSelect.value = unitVal;
+            setMsUnitValue(row.dataset.unit || '');
             document.getElementById('msStatement').value = row.dataset.statement || '';
-            document.getElementById('msVat').value = row.dataset.vat || '14';
+            document.getElementById('msVat').value = row.dataset.vat || '';
             document.getElementById('msUnitPrice').value = row.dataset.unitPrice || '';
-            document.getElementById('msStockType').value = row.dataset.stockType || '';
             document.getElementById('msBonus').value = row.dataset.bonus || '';
-            document.getElementById('msDepartment').value = row.dataset.department || '';
+            setMsDepartmentValue(row.dataset.department || '');
             document.getElementById('msItemForm').action = '{{ url('/medical-supply/items') }}/' + row.dataset.id;
             document.getElementById('msFormMethod').value = 'PUT';
             document.querySelector('#msItemForm button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> تحديث الصنف';
@@ -223,12 +368,16 @@
 
         function resetMsForm() {
             document.getElementById('msItemForm').reset();
-            const unitSelect = document.getElementById('msUnit');
-            Array.from(unitSelect.options).forEach(o => { if (o.dataset.temp === '1') o.remove(); });
+            document.getElementById('msUnit').value = '';
+            document.getElementById('msUnitSearch').value = '';
+            document.getElementById('msUnitList').classList.add('hidden');
             document.getElementById('msItemForm').action = '{{ route('medical-supply.items.store') }}';
             document.getElementById('msFormMethod').value = 'POST';
-            document.getElementById('msVat').value = '14';
+            document.getElementById('msVat').value = '';
             document.getElementById('msFinalPricePreview').value = '';
+            document.getElementById('msDepartment').value = '';
+            document.getElementById('msDepartmentSearch').value = '';
+            document.getElementById('msDepartmentList').classList.add('hidden');
             document.querySelector('#msItemForm button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> حفظ الصنف';
         }
 
@@ -259,339 +408,136 @@
                 supply_month: r.dataset.supplyMonth || '',
             }));
 
-            const stockOrder = [];
-            const stockMap = {};
+            // Department/store title first, then the stock type (unit) under it.
+            const deptOrder = [];
+            const deptMap = {};
             items.forEach(it => {
-                const st = it.stock_type;
                 const dept = it.department;
-                if (!stockMap[st]) { stockMap[st] = { month: it.supply_month || '', depts: [], deptMap: {} }; stockOrder.push(st); }
-                if (!stockMap[st].deptMap[dept]) {
-                    const g = { department: dept, items: [] };
-                    stockMap[st].deptMap[dept] = g;
-                    stockMap[st].depts.push(g);
+                const st = it.stock_type;
+                if (!deptMap[dept]) {
+                    deptMap[dept] = { department: dept, stocks: [], stockMap: {} };
+                    deptOrder.push(deptMap[dept]);
                 }
-                stockMap[st].deptMap[dept].items.push(it);
-                if (!stockMap[st].month && it.supply_month) stockMap[st].month = it.supply_month;
-            });
-            return stockOrder.map(st => ({ stockType: st, month: stockMap[st].month, depts: stockMap[st].depts }));
-        }
-
-        function wrapCanvasText(ctx, text, maxWidth) {
-            const lines = [];
-            String(text ?? '').split(/\r?\n/).forEach(paragraph => {
-                const words = paragraph.split(/\s+/).filter(Boolean);
-                if (!words.length) { lines.push(''); return; }
-                let line = '';
-                words.forEach(word => {
-                    const candidate = line ? line + ' ' + word : word;
-                    if (line && ctx.measureText(candidate).width > maxWidth) {
-                        lines.push(line);
-                        line = word;
-                    } else {
-                        line = candidate;
-                    }
-                });
-                if (line) lines.push(line);
-            });
-            return lines.length ? lines : [''];
-        }
-
-        function drawCellText(ctx, lines, xLeft, xRight, top, height, align, lineHeight) {
-            ctx.fillStyle = '#111111';
-            const blockHeight = lines.length * lineHeight;
-            let y = top + (height - blockHeight) / 2;
-            ctx.textBaseline = 'top';
-            lines.forEach(line => {
-                if (align === 'right') {
-                    ctx.textAlign = 'right';
-                    ctx.fillText(line, xRight - 6, y);
-                } else {
-                    ctx.textAlign = 'center';
-                    ctx.fillText(line, (xLeft + xRight) / 2, y);
+                const d = deptMap[dept];
+                if (!d.stockMap[st]) {
+                    d.stockMap[st] = { stockType: st, month: it.supply_month || '', items: [] };
+                    d.stocks.push(d.stockMap[st]);
                 }
-                y += lineHeight;
+                const g = d.stockMap[st];
+                g.items.push(it);
+                if (!g.month && it.supply_month) g.month = it.supply_month;
             });
+            return deptOrder;
         }
 
-        function buildMedicalSupplyPages() {
-            const groups = collectMedicalSupplyGroups();
-            const PAGE_W = 1123, PAGE_H = 794, MARGIN = 28, SCALE = 1.6;
-            const bottom = PAGE_H - MARGIN - 18;
-            const usableW = PAGE_W - MARGIN * 2;
-            const FONT = 'Tahoma, Arial, sans-serif';
+        function escapeMsHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
 
-            const widths = { m: 40, item: usableW - (40 + 80 + 80 + 80 + 95 + 95), unit: 80, statement: 80, vat: 80, unit_price: 95, final_price: 95 };
-            const columns = [
-                { key: 'm', label: ['م'], width: widths.m, align: 'center' },
-                { key: 'item', label: ['الصنف'], width: widths.item, align: 'right' },
-                { key: 'unit', label: ['الوحدة'], width: widths.unit, align: 'center' },
-                { key: 'statement', label: ['البيان'], width: widths.statement, align: 'center' },
-                { key: 'vat', label: ['قيمة', 'مضافة'], width: widths.vat, align: 'center' },
-                { key: 'unit_price', label: ['سعر الوحدة'], width: widths.unit_price, align: 'center' },
-                { key: 'final_price', label: ['سعر نهائى', 'ج.م'], width: widths.final_price, align: 'center' },
-            ];
-            let cursor = PAGE_W - MARGIN;
-            columns.forEach(col => { col.xRight = cursor; col.xLeft = cursor - col.width; cursor = col.xLeft; });
+        function buildMedicalSupplyPrintHtml(forPdf) {
+            const deptGroups = collectMedicalSupplyGroups();
+            if (!deptGroups.length) return '';
 
-            const canvases = [];
-            let canvas, ctx, y;
-
-            function newPage() {
-                canvas = document.createElement('canvas');
-                canvas.width = Math.round(PAGE_W * SCALE);
-                canvas.height = Math.round(PAGE_H * SCALE);
-                ctx = canvas.getContext('2d');
-                ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-                ctx.direction = 'rtl';
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, PAGE_W, PAGE_H);
-                canvases.push(canvas);
-                y = MARGIN;
-            }
-
-            function drawTableHeader() {
-                const h = 38;
-                ctx.fillStyle = '#f3f4f6';
-                ctx.fillRect(MARGIN, y, usableW, h);
-                ctx.strokeStyle = '#444444';
-                ctx.lineWidth = 1;
-                ctx.strokeRect(MARGIN, y, usableW, h);
-                ctx.font = 'bold 12px ' + FONT;
-                columns.forEach(col => {
-                    if (col.key !== 'final_price') {
-                        ctx.beginPath();
-                        ctx.moveTo(col.xLeft, y);
-                        ctx.lineTo(col.xLeft, y + h);
-                        ctx.stroke();
-                    }
-                    drawCellText(ctx, col.label, col.xLeft, col.xRight, y, h, 'center', 16);
-                });
-                y += h;
-            }
-
-            function drawGroupTitle(stockType, month) {
-                ctx.fillStyle = '#111111';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'top';
-                ctx.font = 'bold 22px ' + FONT;
-                ctx.fillText(stockType || '', PAGE_W / 2, y + 4);
-                y += 32;
-                ctx.font = '14px ' + FONT;
-                ctx.fillStyle = '#444444';
-                ctx.fillText(month || '', PAGE_W / 2, y + 2);
-                y += 24;
-                ctx.font = '14px ' + FONT;
-                ctx.fillStyle = '#444444';
-                ctx.fillText('-------', PAGE_W / 2, y + 2);
-                y += 20;
-            }
-
-            function drawDeptTitle(dept) {
-                if (!dept) return;
-                ctx.fillStyle = '#111111';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'top';
-                ctx.font = 'bold 16px ' + FONT;
-                ctx.fillText(dept, PAGE_W / 2, y + 4);
-                y += 28;
-            }
-
-            newPage();
-            groups.forEach(group => {
-                group.depts.forEach(deptGroup => {
-                    const headerHeight = 76 + (deptGroup.department ? 28 : 0) + 38 + 28;
-                    if (y > MARGIN && y + headerHeight > bottom) newPage();
-                    drawGroupTitle(group.stockType, group.month);
-                    drawDeptTitle(deptGroup.department);
-                    drawTableHeader();
-
-                    deptGroup.items.forEach((it, idx) => {
-                        ctx.font = '12px ' + FONT;
-                        const nameLines = wrapCanvasText(ctx, it.item_name, widths.item - 14);
-                        const rowH = Math.max(28, nameLines.length * 17 + 10);
-                        if (y + rowH > bottom) {
-                            newPage();
-                            drawGroupTitle(group.stockType, group.month);
-                            drawDeptTitle(deptGroup.department);
-                            drawTableHeader();
-                        }
-                        const top = y;
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(MARGIN, top, usableW, rowH);
-                        ctx.strokeStyle = '#444444';
-                        ctx.strokeRect(MARGIN, top, usableW, rowH);
-                        columns.forEach(col => {
-                            if (col.key !== 'final_price') {
-                                ctx.beginPath();
-                                ctx.moveTo(col.xLeft, top);
-                                ctx.lineTo(col.xLeft, top + rowH);
-                                ctx.stroke();
-                            }
-                        });
-
-                        const values = {
-                            m: [String(idx + 1)],
-                            item: nameLines,
-                            unit: [it.unit || ''],
-                            statement: [it.statement || ''],
-                            vat: [(parseFloat(it.vat_percent) > 0) ? 'نعم' : ''],
-                            unit_price: [fmtNum(it.unit_price, 4)],
-                            final_price: [fmtNum(it.final_price, 2)],
-                        };
-                        columns.forEach(col => {
-                            drawCellText(ctx, values[col.key], col.xLeft, col.xRight, top, rowH, col.align, 17);
-                        });
-                        y += rowH;
-                    });
-                });
-            });
-
-            // Footer on every page: export date on the left, "معد البيان / user name" in bold (same style as novv26.pdf).
             const userName = @json(auth()->user()->name);
             const now = new Date();
             const dateStr = now.getDate() + '/' + (now.getMonth() + 1) + '/' + now.getFullYear();
-            canvases.forEach(canvasEl => {
-                const fctx = canvasEl.getContext('2d');
-                fctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-                fctx.fillStyle = '#111111';
-                fctx.textBaseline = 'alphabetic';
-                fctx.font = '12px ' + FONT;
-                fctx.textAlign = 'left';
-                fctx.direction = 'ltr';
-                fctx.fillText(dateStr, MARGIN, PAGE_H - 18);
-                fctx.font = 'bold 13px ' + FONT;
-                fctx.textAlign = 'center';
-                fctx.direction = 'rtl';
-                fctx.fillText('معد البيان / ' + userName, PAGE_W * 0.645, PAGE_H - 18);
+            const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const fileName = monthNames[now.getMonth()] + String(now.getFullYear()).slice(-2);
+
+            let body = '';
+            deptGroups.forEach(deptGroup => {
+                body += '<section class="group">';
+                if (deptGroup.department) {
+                    body += '<div class="dept-title">' + escapeMsHtml(deptGroup.department) + '</div>';
+                }
+                deptGroup.stocks.forEach(stock => {
+                    body += '<div class="group-head">'
+                        + '<div class="stock-type">' + escapeMsHtml(stock.stockType) + '</div>'
+                        + '<div class="month">' + escapeMsHtml(stock.month || '') + '</div>'
+                        + '<div class="month">-------</div>'
+                        + '</div>';
+                    body += '<table><thead><tr>'
+                        + '<th class="col-m">م</th>'
+                        + '<th>الصنف</th>'
+                        + '<th class="col-unit">الوحدة</th>'
+                        + '<th class="col-statement">البيان</th>'
+                        + '<th class="col-vat">قيمة<br>مضافة</th>'
+                        + '<th class="col-unit-price">سعر الوحدة</th>'
+                        + '<th class="col-final">سعر نهائى<br>ج.م</th>'
+                        + '</tr></thead><tbody>';
+                    stock.items.forEach((it, idx) => {
+                        body += '<tr>'
+                            + '<td>' + (idx + 1) + '</td>'
+                            + '<td class="name">' + escapeMsHtml(it.item_name) + '</td>'
+                            + '<td>' + escapeMsHtml(it.unit || '') + '</td>'
+                            + '<td>' + escapeMsHtml(it.statement || '') + '</td>'
+                            + '<td>' + ((parseFloat(it.vat_percent) > 0) ? 'نعم' : '') + '</td>'
+                            + '<td>' + escapeMsHtml(fmtNum(it.unit_price, 4)) + '</td>'
+                            + '<td>' + escapeMsHtml(fmtNum(it.final_price, 2)) + '</td>'
+                            + '</tr>';
+                    });
+                    body += '</tbody></table>';
+                });
+                body += '</section>';
             });
 
-            return canvases;
-        }
+            const css = '@page { size: A4 landscape; margin: 8mm 8mm 16mm 8mm; }'
+                + ' * { box-sizing: border-box; }'
+                + ' body { font-family: Tahoma, Arial, sans-serif; direction: rtl; margin: 0; color: #111; font-size: 16px; font-weight: 600; }'
+                + ' .toolbar { margin-bottom: 10px; display: flex; gap: 8px; }'
+                + ' .btn { padding: 8px 14px; border: 1px solid #888; background: #f8fafc; cursor: pointer; border-radius: 6px; font-size: 13px; font-family: inherit; }'
+                + ' .group { margin-bottom: 18px; }'
+                + ' .dept-title { font-size: 22px; font-weight: 700; text-align: center; margin: 12px 0 2px; break-after: avoid; page-break-after: avoid; }'
+                + ' .group-head { text-align: center; margin: 6px 0 6px; break-after: avoid; page-break-after: avoid; }'
+                + ' .stock-type { font-size: 17px; font-weight: 700; }'
+                + ' .month { font-size: 14px; color: #444; margin-top: 4px; }'
+                + ' table { width: 100%; border-collapse: collapse; table-layout: fixed; }'
+                + ' thead { display: table-header-group; }'
+                + ' tr { break-inside: avoid; page-break-inside: avoid; }'
+                + ' th, td { border: 1px solid #444; padding: 4px 6px; vertical-align: middle; }'
+                + ' th { background: #f3f4f6; font-weight: 700; text-align: center; font-size: 16px; }'
+                + ' td { text-align: center; word-wrap: break-word; overflow-wrap: anywhere; }'
+                + ' td.name { text-align: right; white-space: pre-wrap; }'
+                + ' .col-m { width: 42px; }'
+                + ' .col-unit { width: 85px; }'
+                + ' .col-statement { width: 85px; }'
+                + ' .col-vat { width: 85px; }'
+                + ' .col-unit-price { width: 100px; }'
+                + ' .col-final { width: 100px; }'
+                + ' .print-footer { position: fixed; left: 0; right: 0; bottom: 0; height: 10mm; font-size: 12px; color: #111; }'
+                + ' .print-footer .date { position: absolute; left: 0; bottom: 0; }'
+                + ' .print-footer .preparer { position: absolute; left: 64.5%; transform: translateX(-50%); bottom: 0; font-weight: 700; }'
+                + ' @media print { .toolbar { display: none !important; } body { margin: 0; } }';
 
-        function dataUrlToBytes(dataUrl) {
-            const binary = atob(dataUrl.split(',')[1]);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-            return bytes;
-        }
-
-        function buildPdfFromCanvases(canvases) {
-            const encoder = new TextEncoder();
-            const chunks = [];
-            const offsets = [0];
-            let length = 0;
-            const push = part => {
-                const bytes = (typeof part === 'string') ? encoder.encode(part) : part;
-                chunks.push(bytes);
-                length += bytes.length;
-            };
-            const beginObj = num => { offsets[num] = length; push(num + ' 0 obj\n'); };
-            const endObj = () => push('\nendobj\n');
-
-            const images = canvases.map(c => ({
-                bytes: dataUrlToBytes(c.toDataURL('image/jpeg', 0.9)),
-                width: c.width,
-                height: c.height,
-            }));
-            const pageCount = images.length;
-            const totalObjects = 2 + pageCount * 3;
-
-            push('%PDF-1.4\n');
-            beginObj(1);
-            push('<< /Type /Catalog /Pages 2 0 R >>');
-            endObj();
-
-            const kids = [];
-            for (let i = 0; i < pageCount; i++) kids.push((3 + i * 3) + ' 0 R');
-            beginObj(2);
-            push('<< /Type /Pages /Kids [ ' + kids.join(' ') + ' ] /Count ' + pageCount + ' >>');
-            endObj();
-
-            const ptW = 841.89, ptH = 595.28;
-            for (let i = 0; i < pageCount; i++) {
-                const pageNum = 3 + i * 3;
-                const contentNum = pageNum + 1;
-                const imageNum = pageNum + 2;
-                const img = images[i];
-                const content = 'q ' + ptW + ' 0 0 ' + ptH + ' 0 0 cm /Im0 Do Q';
-
-                beginObj(pageNum);
-                push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + ptW + ' ' + ptH + '] /Resources << /XObject << /Im0 ' + imageNum + ' 0 R >> >> /Contents ' + contentNum + ' 0 R >>');
-                endObj();
-
-                beginObj(contentNum);
-                push('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
-                endObj();
-
-                beginObj(imageNum);
-                push('<< /Type /XObject /Subtype /Image /Width ' + img.width + ' /Height ' + img.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.bytes.length + ' >>\nstream\n');
-                push(img.bytes);
-                push('\nendstream');
-                endObj();
+            const autoPrint = '<' + 'script>window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 250); });<' + '/script>';
+            let html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + escapeMsHtml(fileName) + '</title><style>' + css + '</style></head><body>';
+            if (!forPdf) {
+                html += '<div class="toolbar"><button class="btn" type="button" onclick="window.print()">طباعة</button></div>';
             }
-
-            const xrefOffset = length;
-            let xref = 'xref\n0 ' + (totalObjects + 1) + '\n0000000000 65535 f \n';
-            for (let i = 1; i <= totalObjects; i++) {
-                xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
-            }
-            push(xref);
-            push('trailer\n<< /Size ' + (totalObjects + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF');
-
-            return new Blob(chunks, { type: 'application/pdf' });
+            html += body
+                + '<div class="print-footer"><span class="date">' + escapeMsHtml(dateStr) + '</span><span class="preparer">' + escapeMsHtml('معد البيان / ' + userName) + '</span></div>';
+            if (!forPdf) html += autoPrint;
+            html += '</body></html>';
+            return html;
         }
 
-        async function exportMedicalSupplyPdf() {
+        function openMedicalSupplyPrint() {
             if (typeof showLoader === 'function') showLoader();
-            await new Promise(resolve => setTimeout(resolve, 30));
             try {
-                const canvases = buildMedicalSupplyPages();
-                if (!canvases.length) {
+                const html = buildMedicalSupplyPrintHtml(false);
+                if (!html) {
                     alert('لا توجد أصناف لتصديرها.');
                     return;
                 }
-                const blob = buildPdfFromCanvases(canvases);
-                const url = URL.createObjectURL(blob);
-                const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-                const now = new Date();
-                const fileName = monthNames[now.getMonth()] + String(now.getFullYear()).slice(-2) + '.pdf';
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = fileName;
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 10000);
-            } catch (e) {
-                console.error(e);
-                alert('تعذر إنشاء ملف PDF. حاول مرة أخرى.');
-            } finally {
-                if (typeof hideLoader === 'function') hideLoader();
-            }
-        }
-
-        async function printMedicalSupply() {
-            if (typeof showLoader === 'function') showLoader();
-            await new Promise(resolve => setTimeout(resolve, 30));
-            try {
-                const canvases = buildMedicalSupplyPages();
-                if (!canvases.length) {
-                    alert('لا توجد أصناف لطباعتها.');
-                    return;
-                }
-                const images = canvases.map(c => c.toDataURL('image/jpeg', 0.92));
                 const w = window.open('', '_blank');
                 if (!w) {
                     alert('من فضلك اسمح بالنوافذ المنبثقة لهذا الموقع.');
                     return;
                 }
-                const head = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>أصناف التموين الطبي</title>'
-                    + '<style>body{margin:0;background:#fff}img{display:block;width:100%;page-break-after:always;break-after:page}'
-                    + '@page{size:A4 landscape;margin:0}@media print{img{width:100%}}</style></head><body>';
-                const body = images.map(src => '<img src="' + src + '" alt="">').join('');
-                const script = '<' + 'script>window.addEventListener("load",function(){window.print();});<' + '/script>';
                 w.document.open();
-                w.document.write(head + body + script + '</body></html>');
+                w.document.write(html);
                 w.document.close();
             } catch (e) {
                 console.error(e);
@@ -601,8 +547,155 @@
             }
         }
 
+        function printMedicalSupply() {
+            openMedicalSupplyPrint();
+        }
+
+        async function exportMedicalSupplyPdf() {
+            if (typeof showLoader === 'function') showLoader();
+            try {
+                const html = buildMedicalSupplyPrintHtml(true);
+                if (!html) {
+                    alert('لا توجد أصناف لتصديرها.');
+                    return;
+                }
+                const now = new Date();
+                const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                const fileName = monthNames[now.getMonth()] + String(now.getFullYear()).slice(-2) + '.pdf';
+                const token = document.querySelector('meta[name="csrf-token"]');
+                const res = await fetch(@json(route('medical-supply.items.export-pdf')), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/pdf, application/json',
+                        'X-CSRF-TOKEN': token ? token.content : '',
+                    },
+                    body: JSON.stringify({ html: html, filename: fileName }),
+                });
+                if (!res.ok) {
+                    let msg = '';
+                    try {
+                        const j = await res.json();
+                        if (j && j.error) msg = j.error;
+                    } catch (parseError) { /* ignore */ }
+                    throw new Error(msg || ('HTTP ' + res.status));
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 15000);
+            } catch (e) {
+                console.error(e);
+                alert('تعذر إنشاء ملف PDF. ' + (e && e.message ? e.message : 'حاول مرة أخرى.'));
+            } finally {
+                if (typeof hideLoader === 'function') hideLoader();
+            }
+        }
+
+        function applyMonthFilter(month) {
+            if (!window.msItemsDt) return;
+            if (month) {
+                var esc = month.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                window.msItemsDt.column(9).search('^' + esc + '$', true, false).draw();
+            } else {
+                window.msItemsDt.column(9).search('').draw();
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             calcMsFinal();
+
+            // Unit type combobox (searchable + instant add)
+            var unitSearch = document.getElementById('msUnitSearch');
+            var unitHidden = document.getElementById('msUnit');
+            var unitList = document.getElementById('msUnitList');
+            if (unitSearch && unitHidden && unitList) {
+                if (unitHidden.value) unitSearch.value = unitHidden.value;
+                unitSearch.addEventListener('focus', function () { renderMsUnitOptions(unitSearch.value); });
+                unitSearch.addEventListener('click', function () { renderMsUnitOptions(unitSearch.value); });
+                unitSearch.addEventListener('input', function () {
+                    unitHidden.value = '';
+                    renderMsUnitOptions(unitSearch.value);
+                });
+                unitList.addEventListener('click', function (e) {
+                    var opt = e.target.closest('.ms-unit-option');
+                    if (opt) { selectMsUnit(opt.getAttribute('data-value') || ''); return; }
+                    var add = e.target.closest('.ms-unit-add');
+                    if (add) { addMsUnit(add.getAttribute('data-name') || ''); }
+                });
+                document.addEventListener('click', function (e) {
+                    if (!unitList.contains(e.target) && e.target !== unitSearch) {
+                        unitList.classList.add('hidden');
+                    }
+                });
+                var msItemForm = document.getElementById('msItemForm');
+                if (msItemForm) {
+                    msItemForm.addEventListener('submit', function (e) {
+                        if (!unitHidden.value.trim()) {
+                            e.preventDefault();
+                            alert('من فضلك اختر نوع الوحدة من القائمة أو أضف وحدة جديدة.');
+                            unitSearch.focus();
+                            renderMsUnitOptions(unitSearch.value);
+                        }
+                    });
+                }
+            }
+
+            // Department combobox (stores)
+            var deptSearch = document.getElementById('msDepartmentSearch');
+            var deptHidden = document.getElementById('msDepartment');
+            var deptList = document.getElementById('msDepartmentList');
+            if (deptSearch && deptHidden && deptList) {
+                if (deptHidden.value) deptSearch.value = deptHidden.value;
+                deptSearch.addEventListener('focus', function () { renderMsDepartmentOptions(deptSearch.value); });
+                deptSearch.addEventListener('click', function () { renderMsDepartmentOptions(deptSearch.value); });
+                deptSearch.addEventListener('input', function () { renderMsDepartmentOptions(deptSearch.value); });
+                deptList.addEventListener('click', function (e) {
+                    var opt = e.target.closest('.ms-dept-option');
+                    if (opt) { selectMsDepartment(opt.getAttribute('data-value') || ''); return; }
+                    var add = e.target.closest('.ms-dept-add');
+                    if (add) { addMsDepartment(add.getAttribute('data-name') || ''); }
+                });
+                document.addEventListener('click', function (e) {
+                    if (!deptList.contains(e.target) && e.target !== deptSearch) {
+                        deptList.classList.add('hidden');
+                    }
+                });
+            }
+
+            // Month filter combobox
+            var monthSearch = document.getElementById('msMonthSearch');
+            var monthList = document.getElementById('msMonthList');
+            if (monthSearch && monthList) {
+                monthSearch.addEventListener('focus', function () { monthList.classList.remove('hidden'); });
+                monthSearch.addEventListener('click', function () { monthList.classList.remove('hidden'); });
+                monthSearch.addEventListener('input', function () {
+                    var q = monthSearch.value.toLowerCase();
+                    monthList.querySelectorAll('.ms-month-option').forEach(function (o) {
+                        o.style.display = o.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+                    });
+                    monthList.classList.remove('hidden');
+                });
+                monthList.addEventListener('click', function (e) {
+                    var opt = e.target.closest('.ms-month-option');
+                    if (!opt) return;
+                    var val = opt.getAttribute('data-value') || '';
+                    monthSearch.value = val === '' ? '' : opt.textContent;
+                    monthSearch.setAttribute('data-value', val);
+                    monthList.classList.add('hidden');
+                    applyMonthFilter(val);
+                });
+                document.addEventListener('click', function (e) {
+                    if (!monthList.contains(e.target) && e.target !== monthSearch) {
+                        monthList.classList.add('hidden');
+                    }
+                });
+            }
             if (!window.$ || !$.fn.DataTable) return;
             var tableEl = document.getElementById('msItemsTable');
             if ($.fn.DataTable.isDataTable(tableEl)) return;
@@ -630,6 +723,17 @@
             sort.addEventListener('change', function () {
                 window.msItemsDt.order([0, this.value === 'za' ? 'desc' : 'asc']).draw();
             });
+            if (window.ResizeObserver && tableEl.parentElement) {
+                var msWrap = tableEl.parentElement;
+                var msLastWidth = msWrap.clientWidth;
+                new ResizeObserver(function () {
+                    var w = msWrap.clientWidth;
+                    if (w === msLastWidth) return;
+                    msLastWidth = w;
+                    if (typeof adjustMsTableWidth === 'function') adjustMsTableWidth();
+                }).observe(msWrap);
+            }
+            if (monthSearch) applyMonthFilter(monthSearch.getAttribute('data-value') || '');
         });
     </script>
 @endpush
