@@ -22,7 +22,7 @@
                 <div class="relative">
                     <label class="label">نوع الوحدة <span class="text-rose-500">*</span></label>
                     <input type="text" id="msUnitSearch" class="input" autocomplete="off" required
-                        placeholder="ابحث أو أضف وحدة جديدة" value="{{ old('unit') }}">
+                        placeholder="ابحث أو أضف وحدة جديدة" value="{{ old('unit') }}" style="cursor:pointer;">
                     <input type="hidden" name="unit" id="msUnit" value="{{ old('unit') }}">
                     <div id="msUnitList"
                         class="absolute z-50 bg-white border rounded mt-1 max-h-48 overflow-auto hidden"
@@ -60,7 +60,7 @@
                 <div class="relative">
                     <label class="label">المكان أو القسم</label>
                     <input type="text" id="msDepartmentSearch" class="input" autocomplete="off"
-                        placeholder="ابحث أو أضف مخزن جديد" value="{{ old('department') }}">
+                        placeholder="ابحث أو أضف مخزن جديد" value="{{ old('department') }}" style="cursor:pointer;">
                     <input type="hidden" name="department" id="msDepartment" value="{{ old('department') }}">
                     <div id="msDepartmentList"
                         class="absolute z-50 bg-white border rounded mt-1 max-h-48 overflow-auto hidden"
@@ -90,12 +90,12 @@
                 </button>
                 <div class="relative" style="min-width:170px;">
                     <input type="text" id="msMonthSearch" class="input" placeholder="فلترة حسب الشهر (الكل)"
-                        autocomplete="off" style="cursor:text;">
+                        autocomplete="off" style="cursor:pointer;">
                     <div id="msMonthList" class="absolute z-50 bg-white border rounded mt-1 max-h-48 overflow-auto hidden"
                         style="width:100%; box-shadow:0 4px 12px rgba(0,0,0,.15);">
-                        <div class="ms-month-option px-3 py-2 cursor-pointer hover:bg-slate-100 font-semibold" data-value="">الكل</div>
+                        <div class="ms-month-option px-3 py-2 cursor-pointer hover:bg-slate-100 font-semibold" data-value="" style="cursor:pointer;">الكل</div>
                         @foreach($msMonths as $mth)
-                            <div class="ms-month-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="{{ $mth }}">{{ $mth }}</div>
+                            <div class="ms-month-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="{{ $mth }}" style="cursor:pointer;">{{ $mth }}</div>
                         @endforeach
                     </div>
                 </div>
@@ -203,12 +203,12 @@
             var html = '';
             msStores.forEach(function (name) {
                 if (qLower === '' || String(name).toLowerCase().indexOf(qLower) !== -1) {
-                    html += '<div class="ms-dept-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="' + escHtml(name) + '">' + escHtml(name) + '</div>';
+                    html += '<div class="ms-dept-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="' + escHtml(name) + '" style="cursor:pointer;">' + escHtml(name) + '</div>';
                 }
             });
             var exact = msStores.some(function (name) { return String(name).toLowerCase() === qLower; });
             if (q !== '' && !exact) {
-                html += '<div class="ms-dept-add px-3 py-2 cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold" data-name="' + escHtml(q) + '">+ إضافة «' + escHtml(q) + '» كمخزن جديد</div>';
+                html += '<div class="ms-dept-add px-3 py-2 cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold" data-name="' + escHtml(q) + '" style="cursor:pointer;">+ إضافة «' + escHtml(q) + '» كمخزن جديد</div>';
             }
             if (!html) html = '<div class="px-3 py-2 text-slate-400 text-sm">لا توجد نتائج</div>';
             list.innerHTML = html;
@@ -269,12 +269,12 @@
             var html = '';
             msUnits.forEach(function (name) {
                 if (qLower === '' || String(name).toLowerCase().indexOf(qLower) !== -1) {
-                    html += '<div class="ms-unit-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="' + escHtml(name) + '">' + escHtml(name) + '</div>';
+                    html += '<div class="ms-unit-option px-3 py-2 cursor-pointer hover:bg-slate-100" data-value="' + escHtml(name) + '" style="cursor:pointer;">' + escHtml(name) + '</div>';
                 }
             });
             var exact = msUnits.some(function (name) { return String(name).toLowerCase() === qLower; });
             if (q !== '' && !exact) {
-                html += '<div class="ms-unit-add px-3 py-2 cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold" data-name="' + escHtml(q) + '">+ إضافة «' + escHtml(q) + '» كوحدة جديدة</div>';
+                html += '<div class="ms-unit-add px-3 py-2 cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold" data-name="' + escHtml(q) + '" style="cursor:pointer;">+ إضافة «' + escHtml(q) + '» كوحدة جديدة</div>';
             }
             if (!html) html = '<div class="px-3 py-2 text-slate-400 text-sm">لا توجد نتائج</div>';
             list.innerHTML = html;
